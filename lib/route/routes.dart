@@ -16,13 +16,13 @@ import 'package:tablebid/screens/login_screen.dart';
 import 'package:tablebid/screens/menu_screen.dart';
 import 'package:tablebid/screens/move_screen.dart';
 import 'package:tablebid/screens/notification_screen.dart';
-import 'package:tablebid/screens/purchase_screen.dart';
 import 'package:tablebid/screens/reservation_list_screen.dart';
 import 'package:tablebid/screens/reservation_screen.dart';
 import 'package:tablebid/screens/setting_screen.dart';
 import 'package:tablebid/screens/splash_screen.dart';
 import 'package:tablebid/screens/staff_management_screen.dart';
 import 'package:tablebid/screens/table_management_screen.dart';
+import 'package:tablebid/screens/text_purchase_screen.dart';
 import 'package:tablebid/services/user_api.dart';
 
 /*
@@ -219,11 +219,9 @@ final GoRouter appRouter = GoRouter(
           name: 'purchaseScreen',
           builder: (context, state) {
             final data = state.extra as Map<String, dynamic>;
-            return PurchaseScreen(
-              companyId: _workerUser!.companyId!,
+            return TextPurchaseScreen(
               tableId: data['tableId'],
               tableName: data['tableName'],
-              userId: _workerUser!.id,
             );
           },
         ),

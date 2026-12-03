@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tablebid/models/table_model.dart';
-import 'package:tablebid/screens/purchase_screen.dart';
 import 'package:tablebid/services/history_api.dart';
 import 'package:tablebid/services/table_api.dart';
 import 'package:tablebid/widgets/phonenumber_formatter.dart';
@@ -250,23 +249,18 @@ class _InformationWindowState extends State<InformationWindow> {
         Navigator.of(context, rootNavigator: true).pop();
       }
     }
-    final selectedItems = await context.pushNamed<List<SelectedItem>>(
+    await context.pushNamed<bool>(
       'purchaseScreen',
-      extra: {
-        'tableId': widget.table.id,
-        'tableName': widget.table.tablename
-      }
+      extra: {'tableId': widget.table.id, 'tableName': widget.table.tablename},
     );
 
-    if (selectedItems != null && selectedItems.isNotEmpty) {
-      noPurchase = false;
-    }
     try {
       final table = await TableApi().getTable(widget.table.id);
       if (!mounted) return;
       setState(() {
         _totalPriceController.text = formatPrice(table.totalPrice);
         _purchaseList = table.purchaseSummary ?? [];
+        noPurchase = _purchaseList.isEmpty;
       });
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
