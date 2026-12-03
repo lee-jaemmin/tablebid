@@ -226,13 +226,7 @@ class _TextPurchaseScreenState extends State<TextPurchaseScreen> {
                             ),
                           ),
                           const SizedBox(width: 4),
-                          if (i == 0)
-                            IconButton(
-                              tooltip: '구매내역 추가',
-                              onPressed: _isSaving ? null : _addRow,
-                              icon: const Icon(Icons.add),
-                            ),
-                          if (i != 0 || _rows[i].purchase != null)
+                          if (_rows[i].purchase != null)
                             IconButton(
                               tooltip: '구매내역 삭제',
                               onPressed: _isSaving ? null : () => _removeRow(i),
@@ -249,15 +243,28 @@ class _TextPurchaseScreenState extends State<TextPurchaseScreen> {
                     ),
                   ],
                   const SizedBox(height: 12),
-                  OutlinedButton(
-                    onPressed: _isSaving ? null : _save,
-                    child: _isSaving
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CupertinoActivityIndicator(),
-                          )
-                        : const Text('저장'),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: _addRow,
+                          child: Text('추가'),
+                        ),
+                      ),
+                      SizedBox(width: 12),
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: _isSaving ? null : _save,
+                          child: _isSaving
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CupertinoActivityIndicator(),
+                                )
+                              : const Text('저장'),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
