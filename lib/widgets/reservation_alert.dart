@@ -131,7 +131,7 @@ class _ReservationAlertState extends State<ReservationAlert> {
     try {
       final navigator = Navigator.of(context);
       final messenger = ScaffoldMessenger.of(context);
-      await ReservationApi().registerReservation(
+      await ReservationApi().registerStaffReservation(
         reservationTime: _selectedDateTime,
         tableId: widget.table.id,
         customerName: _nameController.text,
@@ -173,7 +173,10 @@ class _ReservationAlertState extends State<ReservationAlert> {
               children: [
                 TextField(
                   controller: _nameController,
-                  decoration: const InputDecoration(labelText: '(필수) 손님 이름', labelStyle: TextStyle(color: Colors.grey)),
+                  decoration: const InputDecoration(
+                    labelText: '(필수) 손님 이름',
+                    labelStyle: TextStyle(color: Colors.grey),
+                  ),
                 ),
                 TextField(
                   controller: _phoneController,

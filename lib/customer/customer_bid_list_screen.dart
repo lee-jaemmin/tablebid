@@ -224,6 +224,9 @@ class _CustomerBidListScreenState extends State<CustomerBidListScreen> {
     final fixedReservation = fixedReservationIndex == -1
         ? null
         : _reservations[fixedReservationIndex];
+    final fixedReservationTime = fixedReservation?.reservationTime == null
+        ? ''
+        : DateFormat('HH:mm').format(fixedReservation!.reservationTime!);
     final isFixedMine = fixedReservation != null &&
         _myReservationIds.contains(fixedReservation.id);
     final List<CustomerReservationModel> leftBidList = fixedReservationIndex == -1
@@ -317,17 +320,12 @@ class _CustomerBidListScreenState extends State<CustomerBidListScreen> {
                                   ? () => _modifyBid(fixedReservation)
                                   : null,
                               title: Text(
-                                isFixedMine
-                                    ? _customerName(fixedReservation.id)
-                                    : '다른 참여자',
+                                formatPrice(fixedReservation.bidPrice ?? 0),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              subtitle: Text(
-                                '${isFixedMine ? '${_customerPhone(fixedReservation.id)}\n' : ''}${formatPrice(fixedReservation.bidPrice ?? 0)}',
-                              ),
-                              isThreeLine: isFixedMine,
+                              subtitle: Text(fixedReservationTime),
                             ),
                           ],
                         ),
@@ -373,10 +371,6 @@ class _CustomerBidListScreenState extends State<CustomerBidListScreen> {
                         return _CustomerBidTile(
                           reservation: reservation,
                           isMine: _myReservationIds.contains(reservation.id),
-                          customerName: _myReservationIds.contains(reservation.id)
-                              ? _customerName(reservation.id) : '',
-                          customerPhone: _myReservationIds.contains(reservation.id)
-                              ? _customerPhone(reservation.id) : '',
                           onTap: _myReservationIds.contains(reservation.id)
                               ? () => _modifyBid(reservation) : null,
                           onDelete: _myReservationIds.contains(reservation.id)
@@ -397,14 +391,10 @@ class _CustomerBidTile extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onDelete;
   final bool isMine;
-  final String customerName;
-  final String customerPhone;
 
   const _CustomerBidTile({
     required this.reservation,
     required this.isMine,
-    required this.customerName,
-    required this.customerPhone,
     this.onTap,
     this.onDelete,
   });
@@ -425,44 +415,33 @@ class _CustomerBidTile extends StatelessWidget {
       contentPadding: const EdgeInsets.only(
         left: 12,
         right: 12,
-        bottom: 12,
-        top: 6,
+        bottom: 8,
+        top: 8,
       ),
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (isMine)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: ElevatedButton(
-                onPressed: () {},
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: Colors.black,
-                  minimumSize: const Size(48, 32),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadiusGeometry.circular(8),
-                  ),
+      title: Text(
+        formatPrice(reservation.bidPrice ?? 0),
+        style: const TextStyle(fontWeight: FontWeight.bold),
+      ),
+      subtitle: Text(reservationTime),
+      trailing: isMine
+          ? ElevatedButton(
+              onPressed: () {},
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: Colors.black,
+                minimumSize: const Size(48, 32),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
                 ),
-                child: const Text('내 입찰', style: TextStyle(fontSize: 12)),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadiusGeometry.circular(8),
+                ),
               ),
-            ),
-
-          Text(
-            '${isMine ? customerName : '다른 참여자'} $reservationTime',
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-        ],
-      ),
-      subtitle: Text(
-        '${isMine ? '${customerPhone}\n' : '\n'}${formatPrice(reservation.bidPrice ?? 0)}',
-      ),
-      isThreeLine: true,
+              child: const Text('내 입찰', style: TextStyle(fontSize: 12)),
+            )
+          : null,
     );
   }
 }

@@ -50,7 +50,9 @@ class ReservationApi {
 
     if (response.statusCode == 200) {
       final List<dynamic> data = jsonDecode(response.body);
-      return data.map((elem) => CustomerReservationModel.fromJson(elem)).toList();
+      return data
+          .map((elem) => CustomerReservationModel.fromJson(elem))
+          .toList();
     }
     throw Exception(
       "Failed to get Reservations: ${response.statusCode} ${response.body}",
@@ -143,14 +145,11 @@ class ReservationApi {
     );
   }
 
-  Future<ReservationModel> registerReservation({
+  Future<ReservationModel> registerCustomerReservation({
     DateTime? reservationTime,
     required String tableId,
-    required String customerName,
-    required String customerPhone,
     List<SelectedItem>? items,
     int? bidPrice,
-    String? idToken,
   }) async {
     final url = Uri.parse(
       '${ApiClient.baseUrl}/tables/${tableId}/register-reservation',
@@ -159,18 +158,50 @@ class ReservationApi {
     final body = {
       if (reservationTime != null)
         'reservation_time': reservationTime.toUtc().toIso8601String(),
+      'bid_price': bidPrice,
+      'purchases': (items ?? [])
+          .map((item) => {'item_id': item.itemId, 'quantity': item.quantity})
+          .toList(),
+    };
+
+    final response = await http.post(
+      url,
+      headers: await firebaseAuthHeaders(),
+      body: jsonEncode(body),
+    );
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      final Map<String, dynamic> data = jsonDecode(response.body);
+      return ReservationModel.fromJson(data);
+    }
+    throw Exception(
+      'Failed to register Reservation: ${response.statusCode} ${response.body}',
+    );
+  }
+
+  Future<ReservationModel> registerStaffReservation({
+    DateTime? reservationTime,
+    required String tableId,
+    required String customerName,
+    required String customerPhone,
+    List<SelectedItem>? items,
+    int? bidPrice,
+    bool isFixed = false,
+  }) async {
+    final url = Uri.parse(
+      '${ApiClient.baseUrl}/staff/tables/${tableId}/register-reservation',
+    );
+
+    final body = {
+      if (reservationTime != null)
+        'reservation_time': reservationTime.toUtc().toIso8601String(),
       'customer_name': customerName,
       'customer_phone': toReservationServerPhone(customerPhone),
-      // if (items != null)
-      //   'purchases': items
-      //       .map(
-      //         (item) => {
-      //           'item_id': item.itemId,
-      //           'quantity': item.quantity,
-      //         },
-      //       )
-      //       .toList(), //json(map)들의 리스트가 간다.
       'bid_price': bidPrice,
+      'is_fixed': isFixed,
+      'purchases': (items ?? [])
+          .map((item) => {'item_id': item.itemId, 'quantity': item.quantity})
+          .toList(),
     };
 
     final response = await http.post(
