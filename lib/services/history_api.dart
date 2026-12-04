@@ -70,7 +70,7 @@ class HistoryApi {
       '${ApiClient.baseUrl}/tables/$tableId/re-register/histories/$historyId',
     );
 
-    final response = await http.post(url);
+    final response = await http.post(url, headers: await firebaseAuthHeaders());
 
     if (response.statusCode == 200) {
       return;
