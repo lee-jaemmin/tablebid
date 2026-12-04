@@ -1,9 +1,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:tablebid/models/table_model.dart';
-import 'package:tablebid/screens/move_screen.dart';
-import 'package:tablebid/screens/purchase_screen.dart';
 import 'package:tablebid/services/history_api.dart';
 import 'package:tablebid/services/table_api.dart';
 import 'package:tablebid/widgets/phonenumber_formatter.dart';
@@ -150,12 +149,8 @@ class _InformationWindowState extends State<InformationWindow> {
             children: [
               Expanded(
                 child: ElevatedButton(
-                  
                   onPressed: () => Navigator.pop(context, false),
-                  child: const Text(
-                    '취소',
-                    
-                  ),
+                  child: const Text('취소'),
                 ),
               ),
               SizedBox(width: 12),
@@ -198,22 +193,29 @@ class _InformationWindowState extends State<InformationWindow> {
         context: context,
         barrierDismissible: false,
         builder: (dialogContext) => AlertDialog(
-          content: const Text('해당 테이블은 경매를 통해 입장한 테이블로 가격이 고정되어있습니다. 가격 유지를 해제하시겠습니까?'),
+          content: const Text(
+            '해당 테이블은 경매를 통해 입장한 테이블로 가격이 고정되어있습니다. 가격 유지를 해제하고 추가 구매를 받으시겠습니까?',
+          ),
           actions: [
             Row(
               children: [
                 Expanded(
                   child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.red,
+                    ),
                     onPressed: () => Navigator.pop(dialogContext, true),
-                    child: const Text('해제하기', style: TextStyle(color: Colors.white)),
+                    child: const Text(
+                      '유지 해제',
+                      style: TextStyle(color: Colors.white),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: ElevatedButton(
                     onPressed: () => Navigator.pop(dialogContext, false),
-                    child: const Text('유지하기'),
+                    child: const Text('가격 유지'),
                   ),
                 ),
               ],
@@ -226,44 +228,39 @@ class _InformationWindowState extends State<InformationWindow> {
         showDialog(
           context: context,
           barrierDismissible: false,
-          builder: (context) => const Center(child: CupertinoActivityIndicator()),
+          builder: (context) =>
+              const Center(child: CupertinoActivityIndicator()),
         );
         try {
-          await TableApi().updateTable(tableId: widget.table.id, fromBid: false);
+          await TableApi().updateTable(
+            tableId: widget.table.id,
+            fromBid: false,
+          );
           widget.table.fromBid = false;
         } catch (e) {
           if (!mounted) return;
           Navigator.of(context, rootNavigator: true).pop();
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('가격 유지 해제에 실패했습니다.')),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('가격 유지 해제에 실패했습니다.')));
           return;
         }
         if (!mounted) return;
         Navigator.of(context, rootNavigator: true).pop();
       }
     }
-    final selectedItems = await Navigator.push<List<SelectedItem>>(
-      context,
-      MaterialPageRoute(
-        builder: (context) => PurchaseScreen(
-          companyId: widget.companyId,
-          tableId: widget.table.id,
-          tableName: widget.table.tablename,
-          userId: widget.userId,
-        ),
-      ),
+    await context.pushNamed<bool>(
+      'purchaseScreen',
+      extra: {'tableId': widget.table.id, 'tableName': widget.table.tablename},
     );
 
-    if (selectedItems != null && selectedItems.isNotEmpty) {
-      noPurchase = false;
-    }
     try {
       final table = await TableApi().getTable(widget.table.id);
       if (!mounted) return;
       setState(() {
         _totalPriceController.text = formatPrice(table.totalPrice);
         _purchaseList = table.purchaseSummary ?? [];
+        noPurchase = _purchaseList.isEmpty;
       });
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -493,7 +490,6 @@ class _InformationWindowState extends State<InformationWindow> {
                   decoration: InputDecoration(
                     labelText: '총 가격',
                     labelStyle: TextStyle(color: Colors.grey),
-                    
                   ),
 
                   readOnly: true,
@@ -538,7 +534,9 @@ class _InformationWindowState extends State<InformationWindow> {
                   onPressed: _openPurchaseScreen,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Theme.of(context).primaryColor,
-                    side: BorderSide(color: Theme.of(context).colorScheme.primary),
+                    side: BorderSide(
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadiusGeometry.circular(12),
                     ),
@@ -554,10 +552,7 @@ class _InformationWindowState extends State<InformationWindow> {
               Expanded(
                 child: TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text(
-                    '취소',
-                    style: TextStyle(color: Colors.grey),
-                  ),
+                  child: const Text('취소', style: TextStyle(color: Colors.grey)),
                 ),
               ),
               Expanded(
@@ -580,16 +575,7 @@ class _InformationWindowState extends State<InformationWindow> {
                       );
                       return;
                     }
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => MoveScreen(
-                          companyId: widget.companyId,
-                          fromTable: widget.table,
-                          userId: widget.userId,
-                        ),
-                      ),
-                    );
+                    context.pushNamed('moveScreen', extra: widget.table);
                   },
                   child: const Text(
                     '이동',
@@ -602,7 +588,9 @@ class _InformationWindowState extends State<InformationWindow> {
                   onPressed: _registerTable,
                   child: Text(
                     '등록',
-                    style: TextStyle(color: Theme.of(context).colorScheme.primary),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
                   ),
                 ),
               ),

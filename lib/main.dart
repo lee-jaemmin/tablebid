@@ -4,11 +4,12 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_app_badger/flutter_app_badger.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:go_router/go_router.dart';
 import 'package:tablebid/constants/sizes.dart';
 import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart' as kakao;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
-import 'package:tablebid/customer/route/routes.dart';
+import 'package:tablebid/route/routes.dart';
 import 'package:tablebid/services/signup_ref_store.dart';
 import 'package:flutter/services.dart' show appFlavor;
 import 'package:tablebid/firebase_options_production.dart' as production;
@@ -32,6 +33,7 @@ final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  GoRouter.optionURLReflectsImperativeAPIs = true; // 웹 주소 반영 켜기
   if (kIsWeb) await SignupRefStore.capture(Uri.base);
 
   final environment = kIsWeb ? const String.fromEnvironment('APP_ENV') : appFlavor;
