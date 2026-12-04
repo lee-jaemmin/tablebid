@@ -220,15 +220,14 @@ class _LoginScreenState extends State<LoginScreen> {
         // 토큰 업데이트
         if (isInDb == true) {
           user = await UserApi().getUser(firebaseUser.uid);
-          if (fcmtoken != null) {
-            try {
-              user = await UserApi().updateUser(
-                userId: firebaseUser.uid,
-                fcmToken: fcmtoken,
-              );
-            } catch (e) {
-              print('FCM 토큰 업데이트 실패, 로그인은 계속 진행: $e');
-            }
+          try {
+            user = await UserApi().updateUser(
+              userId: firebaseUser.uid,
+              fcmToken: fcmtoken,
+              recordLastLogin: true,
+            );
+          } catch (e) {
+            print('마지막 로그인 시각 업데이트 실패, 로그인은 계속 진행: $e');
           }
         } else {
           // db에 없으면
@@ -254,9 +253,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         );
       } else if (user.role == 'customer') {
-        context.goNamed(
-          customerHomeRouteName,
-        );
+        context.goNamed(customerHomeRouteName);
       } else if (user.companyId != null &&
           user.companyId != 'null' &&
           user.companyId!.trim().isNotEmpty) {
@@ -355,15 +352,14 @@ class _LoginScreenState extends State<LoginScreen> {
           } catch (e) {
             print('Firestore 사용자 정보 저장 실패, 로그인은 계속 진행: $e');
           }
-          if (fcmtoken != null) {
-            try {
-              await UserApi().updateUser(
-                userId: firebaseUser.uid,
-                fcmToken: fcmtoken,
-              );
-            } catch (e) {
-              print('FCM 토큰 업데이트 실패, 로그인은 계속 진행: $e');
-            }
+          try {
+            await UserApi().updateUser(
+              userId: firebaseUser.uid,
+              fcmToken: fcmtoken,
+              recordLastLogin: true,
+            );
+          } catch (e) {
+            print('마지막 로그인 시각 업데이트 실패, 로그인은 계속 진행: $e');
           }
         } else {
           try {
@@ -406,7 +402,9 @@ class _LoginScreenState extends State<LoginScreen> {
           );
         } else if (user.role == 'customer') {
           context.goNamed(customerHomeRouteName);
-        } else if (companyId != null && companyId != 'null' && companyId != '') {
+        } else if (companyId != null &&
+            companyId != 'null' &&
+            companyId != '') {
           if (kIsWeb) {
             context.goNamed(rootRouteName);
           } else {
@@ -459,9 +457,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
-                
+
                 const SizedBox(height: 80),
-      
+
                 if (_isLoginLoading)
                   const CircularProgressIndicator()
                 else ...[
@@ -486,32 +484,32 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-      
+
                   if (!kIsWeb) ...[
-                  // 2. 애플 로그인 버튼
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        side: BorderSide(color: Colors.white),
-                        backgroundColor: Colors.black,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                      ),
-                      onPressed: () => signInWithApple(context),
-                      child: const Text(
-                        "Apple로 시작하기",
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
+                    // 2. 애플 로그인 버튼
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          side: BorderSide(color: Colors.white),
+                          backgroundColor: Colors.black,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                        ),
+                        onPressed: () => signInWithApple(context),
+                        child: const Text(
+                          "Apple로 시작하기",
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
+                    const SizedBox(height: 16),
                   ],
-      
+
                   // 일반 가입
                   SizedBox(
                     width: double.infinity,
@@ -524,7 +522,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       onPressed: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (context) => SignupScreen()),
+                          MaterialPageRoute(
+                            builder: (context) => SignupScreen(),
+                          ),
                         );
                       },
                       child: const Text(
@@ -537,7 +537,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 40),
-      
+
                   // 3. 기존 유저 로그인 (레거시)
                   GestureDetector(
                     onTap: _showLegacyEmailLogin,

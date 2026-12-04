@@ -43,6 +43,7 @@ class UserApi {
     String? companyId,
     bool? isPushOn,
     String? phonenumber,
+    bool recordLastLogin = false,
   }) async {
     final url = Uri.parse('${ApiClient.baseUrl}/users/$userId');
     print('>>>>> fucking role: $role');
@@ -55,6 +56,8 @@ class UserApi {
       if (companyId != null) 'company_id': companyId,
       if (isPushOn != null) 'is_push_on': isPushOn,
       if (phonenumber != null) 'phonenumber': phonenumber,
+      if (recordLastLogin)
+        'last_login_at': DateTime.now().toUtc().toIso8601String(),
     };
 
     final response = await http.patch(
@@ -103,10 +106,8 @@ class UserApi {
       'Failed to ensure User: ${response.statusCode} ${response.body}',
     );
   }
-  
-  Future<UserModel> changeRole({
-    required String targetStaffId
-  }) async {
+
+  Future<UserModel> changeRole({required String targetStaffId}) async {
     final url = Uri.parse('${ApiClient.baseUrl}/change-role/$targetStaffId');
     final response = await http.patch(
       url,
