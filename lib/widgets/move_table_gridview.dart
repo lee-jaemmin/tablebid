@@ -30,7 +30,6 @@ class MoveTableGridView extends StatelessWidget {
       itemBuilder: (context, index) {
         final targetTable = tables[index];
         bool isAvailable = targetTable.status == 'available';
-        final isFromTable = targetTable.id == fromTable.id;
 
         return GestureDetector(
           onTap: isAvailable ? () => _confirmMove(context, targetTable) : null,
@@ -38,16 +37,11 @@ class MoveTableGridView extends StatelessWidget {
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
-              // 현재(이동할) 테이블은 배경색은 그대로 두고 테두리만 강조
-              side: isFromTable
-                  ? BorderSide(
-                      color: Theme.of(context).colorScheme.primary,
-                      width: 2,
-                    )
-                  : BorderSide(color: Theme.of(context).primaryColor),
             ),
               // 사용 중이면 회색, 이동 가능하면 파란색
-            color: isAvailable ? Theme.of(context).primaryColor : Colors.grey[300],
+            color: isAvailable
+                ? const Color.fromARGB(255, 196, 210, 248)
+                : Colors.grey[300],
             child: Center(
               child: Text(
                 targetTable.tablename,
