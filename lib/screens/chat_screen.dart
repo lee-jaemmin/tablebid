@@ -854,34 +854,39 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Expanded(
-                    child: TextField(
-                      controller: _inputCtrl,
-                      minLines: 1,
-                      maxLines: 5,
-                      maxLength: 2000,
-                      textInputAction: TextInputAction.newline,
-                      // 한 줄 높이 = 10 + 18 + 10 = 38 → 보내기 버튼(38)과 같게
-                      // 웹은 한글 글꼴의 위아래 여백이 달라 글자가 아래로 쏠리므로 줄 높이를 고정하고 여백을 위아래 같게
-                      style: const TextStyle(
-                        fontSize: 15,
-                        height: 1.2,
-                        leadingDistribution: TextLeadingDistribution.even,
-                      ),
-                      strutStyle: const StrutStyle(
-                        fontSize: 15,
-                        height: 1.2,
-                        leadingDistribution: TextLeadingDistribution.even,
-                        forceStrutHeight: true,
-                      ),
-                      textAlignVertical: TextAlignVertical.center,
-                      decoration: const InputDecoration(
-                        hintText: '메시지 입력',
-                        counterText: '',
-                        isDense: true,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        contentPadding: EdgeInsets.fromLTRB(14, 10, 8, 10),
+                    // 웹은 한 줄 높이가 38보다 작게 나와 아래로 붙으므로, 최소 38 안에서 세로 가운데 정렬
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 38),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextField(
+                          controller: _inputCtrl,
+                          minLines: 1,
+                          maxLines: 5,
+                          maxLength: 2000,
+                          textInputAction: TextInputAction.newline,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            height: 1.2,
+                            leadingDistribution: TextLeadingDistribution.even,
+                          ),
+                          strutStyle: const StrutStyle(
+                            fontSize: 15,
+                            height: 1.2,
+                            leadingDistribution: TextLeadingDistribution.even,
+                            forceStrutHeight: true,
+                          ),
+                          textAlignVertical: TextAlignVertical.center,
+                          decoration: const InputDecoration(
+                            hintText: '메시지 입력',
+                            counterText: '',
+                            isDense: true,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            contentPadding: EdgeInsets.fromLTRB(14, 10, 8, 10),
+                          ),
+                        ),
                       ),
                     ),
                   ),
