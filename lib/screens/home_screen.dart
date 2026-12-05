@@ -23,7 +23,6 @@ import 'package:tablebid/widgets/invite_code_card.dart';
 import 'package:tablebid/widgets/notification_bell.dart';
 import 'package:tablebid/widgets/sidebar_menu.dart';
 import 'package:tablebid/widgets/table_gridview.dart';
-import 'package:tablebid/widgets/company_floor_image.dart';
 
 /// FirebaseAuth.instance.currentUser로 UID 획득
 /// -> Firestore에서 해당 UID 문서 조회
@@ -435,12 +434,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
 
     final sections = _sections;
-    final canManageFloorImage =
-        currentUser.role == 'owner' || currentUser.role == 'admin';
-
     return DefaultTabController(
       key: ValueKey(sections.length),
-      length: sections.length + 1,
+      length: sections.length,
       child: Scaffold(
         key: _scaffoldKey,
         endDrawerEnableOpenDragGesture: _selectedBottomIndex == 0,
@@ -577,7 +573,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   child: Builder(
                     builder: (tabContext) {
                       final ctrl = DefaultTabController.of(tabContext);
-                      final labels = ['전체', ...sections];
+                      final labels = sections;
                       return AnimatedBuilder(
                         animation: ctrl,
                         builder: (context, child) {
@@ -612,18 +608,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             : null,
         body: _selectedBottomIndex == 0
             ? TabBarView(
-                physics: NeverScrollableScrollPhysics(),
                 children: [
-                  CompanyFloorImage(
-                    company: company,
-                    canAdd: canManageFloorImage,
-                    canReplace: false,
-                    onCompanyUpdated: (updatedCompany) {
-                      setState(() {
-                        _company = updatedCompany;
-                      });
-                    },
-                  ),
                   ...sections.map((section) {
                     return RefreshIndicator(
                       onRefresh: _refreshHomeData,
