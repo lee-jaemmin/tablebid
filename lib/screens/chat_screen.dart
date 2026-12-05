@@ -1,9 +1,10 @@
 import 'dart:async';
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:tablebid/models/chat_message_model.dart';
@@ -231,6 +232,21 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   String _newClientMsgId() =>
       '${DateTime.now().microsecondsSinceEpoch}-${_random.nextInt(1 << 31)}';
+
+  /// 웹: Enter = 전송, Shift+Enter = 줄바꿈
+  KeyEventResult _handleWebEnter(FocusNode node, KeyEvent event) {
+    if (!kIsWeb || event is! KeyDownEvent) return KeyEventResult.ignored;
+    if (event.logicalKey != LogicalKeyboardKey.enter &&
+        event.logicalKey != LogicalKeyboardKey.numpadEnter) {
+      return KeyEventResult.ignored;
+    }
+    if (HardwareKeyboard.instance.isShiftPressed) {
+      return KeyEventResult.ignored;
+    }
+    // 한글 조합 중인 마지막 글자가 확정된 뒤 보내도록 아주 잠깐 미룬다.
+    Timer(const Duration(milliseconds: 30), _sendText);
+    return KeyEventResult.handled;
+  }
 
   void _sendText() {
     final text = _inputCtrl.text.trim();
@@ -859,32 +875,40 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                       constraints: const BoxConstraints(minHeight: 38),
                       child: Align(
                         alignment: Alignment.centerLeft,
-                        child: TextField(
-                          controller: _inputCtrl,
-                          minLines: 1,
-                          maxLines: 5,
-                          maxLength: 2000,
-                          textInputAction: TextInputAction.newline,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            height: 1.2,
-                            leadingDistribution: TextLeadingDistribution.even,
-                          ),
-                          strutStyle: const StrutStyle(
-                            fontSize: 15,
-                            height: 1.2,
-                            leadingDistribution: TextLeadingDistribution.even,
-                            forceStrutHeight: true,
-                          ),
-                          textAlignVertical: TextAlignVertical.center,
-                          decoration: const InputDecoration(
-                            hintText: '메시지 입력',
-                            counterText: '',
-                            isDense: true,
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            contentPadding: EdgeInsets.fromLTRB(14, 10, 8, 10),
+                        child: Focus(
+                          onKeyEvent: _handleWebEnter,
+                          child: TextField(
+                            controller: _inputCtrl,
+                            minLines: 1,
+                            maxLines: 5,
+                            maxLength: 2000,
+                            textInputAction: TextInputAction.newline,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              height: 1.2,
+                              leadingDistribution: TextLeadingDistribution.even,
+                            ),
+                            strutStyle: const StrutStyle(
+                              fontSize: 15,
+                              height: 1.2,
+                              leadingDistribution: TextLeadingDistribution.even,
+                              forceStrutHeight: true,
+                            ),
+                            textAlignVertical: TextAlignVertical.center,
+                            decoration: const InputDecoration(
+                              hintText: '메시지 입력',
+                              counterText: '',
+                              isDense: true,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              contentPadding: EdgeInsets.fromLTRB(
+                                14,
+                                10,
+                                8,
+                                10,
+                              ),
+                            ),
                           ),
                         ),
                       ),
