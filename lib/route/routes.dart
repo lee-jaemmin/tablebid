@@ -10,6 +10,7 @@ import 'package:tablebid/route/route_names.dart';
 import 'package:tablebid/customer/customer_setting_screen.dart';
 import 'package:tablebid/customer/my_bids_screen.dart';
 import 'package:tablebid/route/route_error_screen.dart';
+import 'package:tablebid/screens/chat_screen.dart';
 import 'package:tablebid/screens/history_screen.dart';
 import 'package:tablebid/screens/home_screen.dart';
 import 'package:tablebid/screens/login_screen.dart';
@@ -170,6 +171,22 @@ final GoRouter appRouter = GoRouter(
               },
             ),
           ],
+        ),
+        GoRoute(
+          path: 'chat/:roomId',
+          name: 'workerChat',
+          builder: (context, state) {
+            final roomId = int.tryParse(state.pathParameters['roomId'] ?? '');
+            if (roomId == null) {
+              return const RouteErrorScreen(message: '잘못된 채팅방 주소입니다.');
+            }
+            return ChatScreen(
+              companyId: _workerUser!.companyId!,
+              roomId: roomId,
+              userId: _workerUser!.id,
+              userRole: _workerUser!.role,
+            );
+          },
         ),
         GoRoute(
           path: 'tableSettings',

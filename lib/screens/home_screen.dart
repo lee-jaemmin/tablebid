@@ -11,6 +11,7 @@ import 'package:tablebid/models/company_model.dart';
 import 'package:tablebid/models/table_model.dart';
 import 'package:tablebid/models/user_model.dart';
 import 'package:tablebid/models/web_socket_event.dart';
+import 'package:tablebid/screens/chat_room_list_screen.dart';
 import 'package:tablebid/screens/company_entry_screen.dart';
 import 'package:tablebid/screens/login_screen.dart';
 import 'package:tablebid/screens/reservation_screen.dart';
@@ -640,7 +641,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   }),
                 ],
               )
-            : ReservationScreen(companyId: company.id, userId: currentUser.id),
+            : _selectedBottomIndex == 1
+            ? ReservationScreen(companyId: company.id, userId: currentUser.id)
+            : ChatRoomListScreen(companyId: company.id, userId: currentUser.id),
         bottomNavigationBar: BottomNavigationBar(
           backgroundColor: Colors.white,
           unselectedItemColor: Colors.grey,
@@ -655,6 +658,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           items: const [
             BottomNavigationBarItem(icon: Icon(Icons.home), label: '홈'),
             BottomNavigationBarItem(icon: Icon(Icons.gavel), label: '경매'),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.chat_bubble_outline),
+              label: '채팅',
+            ),
           ],
         ),
       ),
