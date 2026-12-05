@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:tablebid/models/web_socket_event.dart';
 import 'package:tablebid/services/api_client.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
@@ -65,9 +66,14 @@ class WebsocketService {
 
     _state = WebSocketConnectionState.connecting;
     try {
-      final url = role == WebSocketRole.staff
-          ? ApiClient.getWebSocketUrl(companyId)
-          : ApiClient.getCustomerWebSocketUrl(companyId);
+      final String url;
+      if (role == WebSocketRole.staff) {
+        final idToken = await FirebaseAuth.instance.currentUser?.getIdToken();
+        if (idToken == null) throw Exception('로그인이 필요합니다.');
+        url = ApiClient.getWebSocketUrl(companyId, idToken);
+      } else {
+        url = ApiClient.getCustomerWebSocketUrl(companyId);
+      }
       final channel = WebSocketChannel.connect(Uri.parse(url));
       _channel = channel;
       await channel.ready;

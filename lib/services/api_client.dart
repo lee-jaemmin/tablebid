@@ -4,7 +4,7 @@ class ApiClient {
     defaultValue: 'http://127.0.0.1:8000',
   );
 
-  static String getWebSocketUrl(String companyId) {
+  static String getWebSocketUrl(String companyId, String idToken) {
     final apiUri = Uri.parse(baseUrl);
 
     final wsScheme = apiUri.scheme == 'https' ? 'wss' : 'ws';
@@ -14,6 +14,8 @@ class ApiClient {
       host: apiUri.host,
       port: apiUri.hasPort ? apiUri.port : null,
       path: '/ws/companies/$companyId',
+      // 브라우저 WebSocket은 헤더를 못 보내서 쿼리로 Firebase ID 토큰 전달
+      queryParameters: {'token': idToken},
     ).toString();
   }
 

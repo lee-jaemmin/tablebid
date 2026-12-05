@@ -251,11 +251,11 @@ class _SettingScreenState extends State<SettingScreen> {
       // 기존 Firestore 유저 문서 삭제
       await FirebaseFirestore.instance.collection('users').doc(uid).delete();
 
+      // FastAPI 유저 삭제 (인증 토큰이 필요하므로 Firebase 계정 삭제 전에 호출)
+      await UserApi().deleteUser(userId: uid);
+
       // Firebase Auth 계정 삭제
       await user.delete();
-
-      // FastAPI 유저 삭제
-      await UserApi().deleteUser(userId: uid);
 
       if (!context.mounted) return;
 

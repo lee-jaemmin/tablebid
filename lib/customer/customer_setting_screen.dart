@@ -80,8 +80,9 @@ class _CustomerSettingScreenState extends State<CustomerSettingScreen> {
         await kakao.UserApi.instance.unlink();
       } catch (_) {}
       await FirebaseFirestore.instance.collection('users').doc(uid).delete();
-      await user.delete();
+      // 인증 토큰이 필요하므로 Firebase 계정 삭제 전에 호출
       await UserApi().deleteUser(userId: uid);
+      await user.delete();
       if (!context.mounted) return;
       ScaffoldMessenger.of(
         context,

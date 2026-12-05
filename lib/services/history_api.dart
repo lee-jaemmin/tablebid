@@ -8,7 +8,7 @@ class HistoryApi {
   Future<TableHistoryModel> getHistory(int historyId) async {
     final url = Uri.parse('${ApiClient.baseUrl}/histories/${historyId}');
 
-    final response = await http.get(url);
+    final response = await http.get(url, headers: await firebaseAuthHeaders());
 
     if (response.statusCode == 200) {
       final Map<String, dynamic> data = jsonDecode(response.body);

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:tablebid/methods/firebase_auth.dart';
 import 'package:tablebid/models/bid_list_model.dart';
 import 'api_client.dart';
 
@@ -8,7 +9,7 @@ class BidListApi {
   Future<List<BidListModel>> getBidListByTable(String tableId) async {
     final url = Uri.parse('${ApiClient.baseUrl}/tables/$tableId/bid-lists');
 
-    final response = await http.get(url);
+    final response = await http.get(url, headers: await firebaseAuthHeaders());
 
     if (response.statusCode == 200) {
       final List<dynamic> data = jsonDecode(response.body);
@@ -22,7 +23,7 @@ class BidListApi {
   Future<BidListModel> getBidList(int bidId) async {
     final url = Uri.parse('${ApiClient.baseUrl}/bid-lists/$bidId');
 
-    final response = await http.get(url);
+    final response = await http.get(url, headers: await firebaseAuthHeaders());
 
     if (response.statusCode == 200) {
       final Map<String, dynamic> data = jsonDecode(response.body);
@@ -56,7 +57,7 @@ class BidListApi {
 
     final response = await http.post(
       url,
-      headers: {'Content-Type': 'application/json'},
+      headers: await firebaseAuthHeaders(),
       body: jsonEncode(body),
     );
 
@@ -83,7 +84,7 @@ class BidListApi {
 
     final response = await http.patch(
       url,
-      headers: {'Content-Type': 'application/json'},
+      headers: await firebaseAuthHeaders(),
       body: jsonEncode(body),
     );
 
