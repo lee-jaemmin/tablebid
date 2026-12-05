@@ -450,16 +450,25 @@ class _LoginScreenState extends State<LoginScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  "TABLE BID",
+                  "SLIP PARTNERS",
                   style: TextStyle(
-                    fontSize: 48,
+                    fontSize: 32,
                     fontWeight: FontWeight.bold,
                     color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
 
-                const SizedBox(height: 80),
+                const SizedBox(height: 12),
+                Text(
+                  "SLIP 제휴 매장 관리 어플",
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.grey[700]
+                  ),
+                ),
 
+                const SizedBox(height: 80),
                 if (_isLoginLoading)
                   const CircularProgressIndicator()
                 else ...[
