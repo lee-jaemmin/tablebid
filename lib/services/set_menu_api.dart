@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:tablebid/methods/firebase_auth.dart';
 import 'package:tablebid/models/set_menu_model.dart';
 import 'package:tablebid/screens/set_menu_create_screen.dart';
 import 'package:tablebid/services/api_client.dart';
@@ -31,7 +32,7 @@ class SetMenuApi {
 
     final response = await http.patch(
       url,
-      headers: {'Content-Type': 'application/json'},
+      headers: await firebaseAuthHeaders(),
       body: jsonEncode(body),
     );
 
@@ -72,7 +73,7 @@ class SetMenuApi {
 
     final response = await http.post(
       url,
-      headers: {'Content-Type': 'application/json'},
+      headers: await firebaseAuthHeaders(),
       body: jsonEncode(body),
     );
 

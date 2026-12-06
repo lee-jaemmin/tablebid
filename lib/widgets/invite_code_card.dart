@@ -26,11 +26,7 @@ class InviteCodeCard extends StatelessWidget {
               Expanded(
                 child: ElevatedButton(
                   onPressed: () => Navigator.pop(dialogContext),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.transparent,
-                    foregroundColor: Colors.white,
-                    side: BorderSide(color: Colors.white),
-                  ),
+                  
                   child: const Text('취소'),
                 ),
               ),

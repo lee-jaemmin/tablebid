@@ -258,7 +258,7 @@ class ReservationApi {
     print("ReservationId: $reservationId");
     print("URl: $url");
 
-    final response = await http.post(url);
+    final response = await http.post(url, headers: await firebaseAuthHeaders());
 
     if (response.statusCode == 200 || response.statusCode == 201) {
       print('check-in response body: ${response.body}');

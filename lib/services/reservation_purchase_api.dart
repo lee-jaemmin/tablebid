@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:tablebid/methods/firebase_auth.dart';
 import 'package:tablebid/models/reservation_purchase_model.dart';
 import 'package:tablebid/services/api_client.dart';
 
@@ -7,7 +8,7 @@ class ReservationPurchaseApi {
   Future<ReservationPurchaseModel> getResPurchase(int resPurchaseId) async {
     final url = Uri.parse('${ApiClient.baseUrl}/res-purchases/$resPurchaseId');
 
-    final response = await http.get(url);
+    final response = await http.get(url, headers: await firebaseAuthHeaders());
 
     if (response.statusCode == 200) {
       final Map<String, dynamic> data = jsonDecode(response.body);
@@ -23,7 +24,7 @@ class ReservationPurchaseApi {
   ) async {
     final url = Uri.parse('${ApiClient.baseUrl}/tables/$tableId/res-purchases');
 
-    final response = await http.get(url);
+    final response = await http.get(url, headers: await firebaseAuthHeaders());
 
     if (response.statusCode == 200) {
       final List<dynamic> data = jsonDecode(response.body);
@@ -41,7 +42,7 @@ class ReservationPurchaseApi {
   ) async {
     final url = Uri.parse('${ApiClient.baseUrl}/reservations/$reservationId/res-purchases');
 
-    final response = await http.get(url);
+    final response = await http.get(url, headers: await firebaseAuthHeaders());
 
     if (response.statusCode == 200) {
       final List<dynamic> data = jsonDecode(response.body);
@@ -69,7 +70,7 @@ class ReservationPurchaseApi {
 
     final response = await http.post(
       url,
-      headers: {'Content-Type': 'application/json'},
+      headers: await firebaseAuthHeaders(),
       body: jsonEncode(body),
     );
 
@@ -102,7 +103,7 @@ class ReservationPurchaseApi {
 
     final response = await http.patch(
       url,
-      headers: {'Content-Type': 'application/json'},
+      headers: await firebaseAuthHeaders(),
       body: jsonEncode(body),
     );
 
@@ -119,7 +120,10 @@ class ReservationPurchaseApi {
     required String resPurchaseId,
   }) async {
     final url = Uri.parse('${ApiClient.baseUrl}/res-purchases/$resPurchaseId');
-    final response = await http.delete(url);
+    final response = await http.delete(
+      url,
+      headers: await firebaseAuthHeaders(),
+    );
 
     if (response.statusCode == 200 || response.statusCode == 204) {
       return;

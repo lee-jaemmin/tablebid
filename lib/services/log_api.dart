@@ -12,7 +12,7 @@ class LogApi {
       '${ApiClient.baseUrl}/tables/${tableId}/purchase-logs',
     );
 
-    final response = await http.get(url);
+    final response = await http.get(url, headers: await firebaseAuthHeaders());
 
     if (response.statusCode == 200) {
       final List<dynamic> data = jsonDecode(response.body);
@@ -62,7 +62,10 @@ class LogApi {
   Future<void> deleteLogs({required String tableId}) async {
     final url = Uri.parse('${ApiClient.baseUrl}/tables/$tableId/purchase-logs');
 
-    final response = await http.delete(url);
+    final response = await http.delete(
+      url,
+      headers: await firebaseAuthHeaders(),
+    );
 
     if (response.statusCode == 200 || response.statusCode == 204) {
       return;
@@ -76,7 +79,10 @@ class LogApi {
   Future<void> deleteLogAndPurchase({required int logId}) async {
     final url = Uri.parse('${ApiClient.baseUrl}/purchase-logs/$logId');
 
-    final response = await http.delete(url);
+    final response = await http.delete(
+      url,
+      headers: await firebaseAuthHeaders(),
+    );
 
     if (response.statusCode == 200 || response.statusCode == 204) {
       return;

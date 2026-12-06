@@ -1,221 +1,107 @@
-# TableBid 직원용 Flutter 앱 — SLIP Supabase 통합 지침
+# TableBid 직원용 앱 — 작업 지침
+
+일반 작업 규칙(최소 diff, 범위 통제, Flutter↔FastAPI 계약, 검증, 응답 스타일)은 `AGENTS.md`를 따른다. 이 문서는 **현재 목표와 SLIP 연결 구조**만 다룬다.
 
 ## 목표
 
-TableBid의 직원용 Flutter UI와 사용자 경험은 유지한다. 기존 FastAPI/Python 백엔드 의존성을 SLIP이 사용하는 Supabase 백엔드로 단계적으로 교체한다.
+1. **SLIP과 안정적으로 연결 유지.** SLIP 손님은 SLIP 앱에서 입찰하고, TableBid 직원은 이 앱에서 지금처럼 받는다(확정·노쇼·입장).
+2. **서비스 자체의 안정성과 코드 품질.** 실제 매장이 쓰는 서비스다. 새 구조보다 기존 동작 보존과 버그 감소가 우선이다.
 
-최종 구조:
+Supabase로 전체 이전하는 계획(`docs/SLIP_MIGRATION_PLAN.md`)은 **보류**다. 직원 앱의 Firebase Auth, FastAPI, WebSocket 구조는 그대로 유지한다.
+
+## 저장소
+
+| 저장소 | 역할 | 브랜치 |
+|---|---|---|
+| `tablebid` (여기) | 직원용 Flutter 앱 | `develop` |
+| `../gback` | TableBid FastAPI + SQLAlchemy, 별도 Supabase DB | `develop` → Railway staging 자동 배포, `master` → 운영 |
+| `../club-sync-now` | SLIP 손님 앱 (React/Capacitor) + SLIP Supabase | `main`만 있음 (push 시 Vercel 운영 + OTA 배포) |
+
+## SLIP 연결 구조 (메모)
 
 ```text
-SLIP 고객용 React/Capacitor ─┐
-                             ├─ Supabase Auth/PostgreSQL/RPC/Storage/Edge Functions
-TableBid 직원용 Flutter ─────┘
+SLIP 손님 앱 (TableBidPage / BidSheet / MyBidsPage)
+  │ src/lib/table-bid.ts → tableBidClient
+  │ supabase.functions.invoke('tablebid-bridge')  ← SLIP 로그인 토큰
+  ▼
+SLIP Edge Function: supabase/functions/tablebid-bridge/index.ts
+  │ getUser(token)로 SLIP 사용자 확인
+  │ venues.tablebid_company_id로 TableBid 매장 찾기
+  │ 헤더: X-Slip-Bridge-Secret, X-Slip-User-Id
+  ▼
+gback FastAPI: /slip/* (main.py "SLIP BRIDGE API" 섹션, 규칙은 crud.py)
+  │ 기존 테이블/예약 테이블 사용 · WebSocket 방송 · 직원 푸시
+  ▼
+TableBid 직원 앱 (이 저장소, 변경 없음)
 ```
 
-이 작업은 Flutter 화면 재작성이나 디자인 변경 작업이 아니다. 우선 Flutter의 repository/service/data-source 계층만 교체한다.
+### 엔드포인트 (gback)
 
-## 절대 원칙
+| 브리지 action | FastAPI | 비고 |
+|---|---|---|
+| `board` | `GET /slip/companies/{company_id}/board` | 로그인 불필요. 테이블·최고가·입찰 수·도면 |
+| `mybids` | `GET /slip/mybids` | `slip_user_id` 기준, 순위는 `/mybids`와 같음 |
+| `place` | `POST /slip/tables/{table_id}/bids` | |
+| `update` | `PATCH /slip/bids/{reservation_id}` | 가격/도착시간 |
+| `cancel` | `DELETE /slip/bids/{reservation_id}` | 확정 건 취소 시 직원 알림+푸시 |
 
-- 기존 직원용 Flutter UI, 화면 흐름, 라우팅, 문구를 임의로 변경하지 않는다.
-- 기존 FastAPI를 곧바로 삭제하지 않는다. 대응 기능이 구현되고 검증된 뒤 의존성을 제거한다.
-- Flutter 클라이언트에 Supabase `service_role` 키나 외부 서비스 비밀키를 넣지 않는다.
-- 단순 조회는 Supabase SDK를 사용할 수 있지만, 예약 상태 변경과 중요한 업무 처리는 반드시 기존 SLIP RPC를 사용한다.
-- RLS만 믿고 "내 예약"을 판단하지 않는다. 개인 조회는 `user_id`, 직원 조회는 관리 업장 범위를 명시한다.
-- 직원은 자신이 관리하는 업장의 데이터만 읽고 변경할 수 있어야 한다.
-- 관리자 전용 기능과 업장 직원 기능을 혼동하지 않는다.
-- 결제 기능을 새로 추가하지 않는다. HighPass는 예약 전용이며 앱에서 결제하지 않는다.
-- 기존 Supabase migration을 수정하지 않는다. 변경이 필요하면 새로운 순번 migration을 추가한다.
-- DB 스키마나 RPC 시그니처를 추측하지 않는다. 현재 SLIP migration과 생성 타입을 확인한 뒤 구현한다.
-- 작업과 무관한 코드를 정리하거나 포맷하지 않는다.
-- 대규모 일괄 변환을 하지 말고 기능 단위로 변경하고 검증한다.
+### 핵심 규칙
 
-## SLIP 백엔드 규칙
+- **SLIP 손님은 전화번호가 아니라 `reservations.slip_user_id`로 식별한다.** SLIP은 전화번호 인증이 없기 때문이다. 전화번호는 직원 표시용일 뿐이다.
+- 입찰 규칙은 기존 손님 입찰과 같다: 한 사람당 3건, 테이블당 1건, 시작가 이상, 마감 후 불가, 도착 2시간 전부터 수정·취소 불가, 테이블 행 잠금(`with_for_update`).
+- 확정하면 같은 손님의 다른 입찰을 삭제한다. SLIP 건은 `slip_user_id`로, 기존 건은 전화번호로 찾고 서로 섞지 않는다(`crud.delete_fixed_users_reservations`).
+- **SLIP 건에는 알림톡을 보내지 않는다** (`slip_user_id`가 있으면 건너뜀). SLIP 손님 푸시는 아직 없다.
+- 매일 14:00 KST 초기화는 SLIP 건도 함께 지운다. SLIP의 입찰 영업일은 서울 시각 −14시간이다.
+- 오류 문구는 브리지 `toMessage`가 SLIP의 기존 한국어 문구로 바꾼다. 서버 `detail`을 바꾸면 이 매핑도 같이 확인한다.
 
-### 인증과 권한
+### 설정값
 
-- 인증은 Supabase Auth를 사용한다.
-- Flutter 세션은 `supabase_flutter`로 저장하고 갱신한다.
-- 업장 관리 권한은 SLIP의 기존 `is_venue_manager` 및 관련 RLS/RPC 정책을 따른다.
-- 클라이언트 권한 검사는 UX 보조일 뿐이다. 실제 보안은 RLS와 RPC에서 강제한다.
-
-### 예약
-
-- 직원의 업장 예약 목록은 기존 RLS가 허용하는 관리 업장 범위에서만 조회한다.
-- 고객 본인의 예약 조회는 반드시 `user_id = auth.uid()` 조건을 명시한다.
-- 테이블 예약 상태는 오직 `set_table_reservation_status` RPC로 변경한다.
-- HighPass 예약 상태는 오직 `set_highpass_booking_status` RPC로 변경한다.
-- `highpass_bookings` 상태를 Flutter에서 직접 update하지 않는다.
-- 예약 마감, 판매 요일, 일일 수량, 일시정지는 DB 규칙을 우회하지 않는다.
-- `requested` 예약은 자동 만료시키지 않는다. 업장이 처리할 때까지 유지한다.
-- 과거 데이터 호환을 위해 `expired` 상태 표시는 유지한다.
-- HighPass는 앱 내 결제를 받지 않는다.
-
-### 패키지와 업장 관리
-
-- 업장 직원은 자신의 업장 `highpass_packages`만 관리한다.
-- `highpass_enabled`는 관리자 전용이다.
-- 예약 일시정지는 `set_venue_booking_paused`를 사용한다.
-- 패키지 좌석 사진은 `venue-images/packages/<venue_id>/` 경로에만 업로드한다.
-- 판매 가능 여부와 마감 표시는 `get_package_availability` 결과를 사용한다.
-
-### 채팅
-
-- 사람 간 채팅 UI는 Flutter의 기존 입력창과 버튼을 유지한다.
-- 메시지와 대화 참여 정보는 별도 RLS 보호 테이블 또는 기존 SLIP RPC를 사용한다.
-- 공개 Realtime broadcast로 사적인 메시지를 노출하지 않는다.
-- 기존 SLIP 매칭 채팅을 연동할 경우 다음 RPC를 우선 사용한다:
-  - `get_match_messages`
-  - `send_match_message`
-  - `mark_match_read`
-  - `my_match_chats`
-- 현재 SLIP 정책이 4초 폴링이라면 첫 구현도 동일한 정책을 따른다. Realtime 전환은 별도 승인 없이 하지 않는다.
-- 차단된 사용자 간 전송, 비참여자 조회, 길이 및 전송률 제한은 서버에서 강제한다.
-- 채팅 알림과 읽음 처리를 구현하고, 앱이 백그라운드일 때는 기존 푸시 흐름을 사용한다.
-
-### 서버 코드 대응
-
-기존 구조를 다음 기준으로 변환한다.
-
-| 기존 TableBid | 통합 후 |
+| 위치 | 값 |
 |---|---|
-| Flutter HTTP/Dio GET | `supabase.from(...).select(...)` 또는 조회 RPC |
-| Flutter HTTP/Dio POST/PATCH | 업무 RPC 호출 |
-| FastAPI 권한 검사 | Supabase Auth + RLS |
-| FastAPI 트랜잭션/서비스 로직 | PostgreSQL SQL/PLpgSQL RPC와 트리거 |
-| FastAPI 외부 API·비밀키 작업 | Supabase Edge Function |
-| FastAPI 파일 처리 | Supabase Storage + RLS |
-| 주기 작업 | 기존 PostgreSQL cron/DB 함수 체계 |
+| gback Railway (staging/운영 각각) | `SLIP_BRIDGE_SECRET` — 없으면 `/slip/*`만 503, 나머지는 정상 |
+| SLIP Supabase Secrets (`cjgigkkcxbotbaqcxhaa`, SLIP1, 운영 프로젝트 하나뿐) | `TABLEBID_API_URL`, `SLIP_BRIDGE_SECRET` (연결할 gback과 같은 값) |
+| SLIP `venues` (운영자 설정) | `booking_mode='table'`, `table_mode='bid'`, `bid_weekdays`, `tablebid_company_id` = gback `companies.id` |
+| gback DB | `reservations.slip_user_id` (migration `20261207000000_…`) |
 
-TypeScript Edge Function은 비밀키, 이메일, 푸시, 외부 API처럼 DB 함수만으로 처리하면 안 되는 작업에만 사용한다. CRUD를 전부 Edge Function으로 감싸지 않는다.
+- SLIP은 한 번에 gback **하나**에만 붙는다(`TABLEBID_API_URL`). 현재는 staging(`https://gback-staging.up.railway.app`), 개발 OASIS `f3dfae72-1773-414e-828d-fd52f1bb2ae1`.
+- staging과 운영의 `SLIP_BRIDGE_SECRET`은 다른 값을 쓴다. 비밀값은 채팅·코드·로그에 남기지 않는다.
+- `tablebid_company_id`는 환경별로 다르다. 운영 전환 시 업장 설정도 운영 매장 ID로 바꾼다.
 
-## 작업 순서
+### 끄는 법 (롤백)
 
-### 1. 조사만 수행
+1. SLIP `FEATURES.TABLE_BID` 끄기 → 입찰제 업장이 정가 예약으로 돌아감
+2. Railway `SLIP_BRIDGE_SECRET` 삭제 → `/slip/*` 503
+3. 업장의 `tablebid_company_id` 비우기 → 그 업장만 예시 데이터로
 
-코드를 변경하기 전에 다음 결과를 문서로 보고한다.
+`slip_user_id`는 nullable이라 기존 데이터·기존 API에 영향이 없다.
 
-1. Flutter 패키지 구조와 상태 관리 방식
-2. API client, repository, service 위치
-3. FastAPI 엔드포인트 전체 목록
-4. 각 엔드포인트를 호출하는 Flutter 화면/메서드
-5. 인증 토큰 저장과 갱신 방식
-6. 예약, 업장, 패키지, 알림, 파일, 채팅 데이터 모델
-7. SLIP Supabase의 대응 테이블/RPC/Edge Function
-8. 대응 불가 또는 의미가 다른 항목
-9. 데이터 이관 필요 여부
-10. 위험 요소와 질문
+### 배포 순서 (운영)
 
-조사 단계에서는 FastAPI 삭제, 스키마 변경, UI 변경을 하지 않는다.
+1. gback 운영 DB에 migration 적용 (**먼저**. 컬럼 없이 배포하면 예약 API 전부 500)
+2. `feature/slip-bridge` → `master` 배포, 운영 Railway에 새 비밀값
+3. SLIP Secrets 교체 후 `supabase functions deploy tablebid-bridge` (전체 함수 배포 워크플로 말고 단일 배포)
+4. SLIP `feature/tablebid-bridge` → `main` (Vercel/OTA 운영 반영)
 
-### 2. 대응표 작성
+## 품질 원칙 (이 프로젝트에서 특히)
 
-다음 열을 가진 표를 만든다.
+- **계약은 3곳이다.** `/slip/*`를 바꾸면 gback, SLIP 브리지(`index.ts`), SLIP 클라이언트(`table-bid.ts`)를 함께 확인한다. 직원 앱 API는 gback과 Flutter 양쪽을 본다.
+- 입찰·확정·취소처럼 돈과 순위가 걸린 로직은 `crud.py`의 한 곳에서만 처리하고, 동시성(행 잠금)과 동점 순위 규칙을 바꾸지 않는다.
+- 기존 전화번호 기반 손님 로직과 SLIP 로직이 서로의 데이터를 건드리지 않게 한다.
+- 시간은 DB에서 UTC(timezone-aware), 표시와 영업일 계산은 Asia/Seoul. naive datetime 비교에 주의한다(`_as_utc`).
+- Flutter는 현재 구조(StatefulWidget/setState, `lib/services/*_api.dart`의 `http`)를 유지한다. 구조 전환은 요청이 있을 때만 한다.
+- 손님용 화면(`lib/customer/` 등)은 제거 후보다. 지울 때는 직원 화면이 쓰는 위젯(예: `section_chip.dart`)과 라우팅(splash, user_type_selection, login의 `/customer` 분기)을 먼저 확인한다.
+- 비밀값(Railway env, service_role, Firebase 서비스 계정)은 클라이언트·저장소·채팅에 넣지 않는다.
+/
+## 알려진 남은 일·위험
 
-```text
-기능 | Flutter 호출 위치 | 기존 FastAPI API | SLIP 대상 | 변경 방식 | 권한/RLS | 상태 | 테스트
-```
+- SLIP 손님 알림(낙찰 밀림, 확정, 취소)이 없다 → SLIP `send-push`에 맞춘 `tablebid-notify` 필요.
+- 노쇼 처리 시 고객 카운트가 전화번호 기준으로 올라간다(SLIP 손님은 해당 없음/부정확).
+- 엔드투엔드 테스트(SLIP 미리보기 입찰 → 직원 앱 표시 → 확정 반영)는 staging에서 확인 후 운영 전환.
+- 상세 배경: `docs/SLIP_BRIDGE_PLAN.md`, 도메인: `docs/CODEX_CONTEXT.md`.
 
-각 기능을 다음 중 하나로 분류한다.
+## 검증
 
-- 직접 조회
-- 기존 RPC 사용
-- 신규 RPC 필요
-- 기존 Edge Function 사용
-- 신규 Edge Function 필요
-- 제거 후보
-- 사용자 결정 필요
-
-### 3. 기반 연결
-
-- `supabase_flutter` 설정
-- 환경별 Supabase URL과 publishable/anon key 설정
-- Auth 세션 처리
-- 공통 오류 변환
-- repository 인터페이스 유지
-- 기존 FastAPI 구현과 Supabase 구현을 교체 가능한 형태로 분리
-
-가능하면 UI 계층은 repository 인터페이스 변경을 인식하지 않게 한다.
-
-### 4. 기능별 이전
-
-다음 순서로 하나씩 이전한다.
-
-1. 로그인과 직원 권한 확인
-2. 담당 업장 조회
-3. 테이블 예약 목록과 상태 변경
-4. HighPass 예약 목록과 상태 변경
-5. 패키지 관리와 이미지 업로드
-6. 알림
-7. 채팅
-8. 남은 부가 기능
-
-각 단계는 구현, 테스트, 실제 계정 권한 검증이 끝난 뒤 다음 단계로 이동한다.
-
-### 5. FastAPI 제거
-
-다음 조건을 모두 만족한 API만 제거한다.
-
-- Supabase 대응 구현 완료
-- 정상 사용자 테스트 완료
-- 다른 업장 접근 거부 테스트 완료
-- 비로그인 접근 거부 테스트 완료
-- 오류/빈 목록/네트워크 실패 UI 확인
-- 기존 UI 회귀 없음
-- 프로덕션 전환 및 롤백 방법 확보
-
-## 구현 방식
-
-- 기존 프로젝트의 상태 관리 방식(Provider/Riverpod/BLoC 등)을 유지한다.
-- 기존 repository 추상화가 있으면 구현체만 Supabase로 교체한다.
-- 없으면 화면에서 Supabase를 직접 호출하지 말고 최소한의 repository 계층을 만든다.
-- DTO와 Supabase row 변환은 data 계층에 둔다.
-- DB 오류 원문을 그대로 사용자에게 노출하지 않는다.
-- 모든 mutation 이후 필요한 캐시/목록만 갱신한다.
-- 날짜와 시간은 DB에서 timestamptz를 사용하고 UI에서 Asia/Seoul 기준으로 표시한다.
-- 네트워크 요청에는 로딩, 재시도 가능한 오류, 중복 제출 방지가 있어야 한다.
-
-예시:
-
-```dart
-await supabase.rpc(
-  'set_table_reservation_status',
-  params: {
-    '_id': reservationId,
-    '_status': status,
-  },
-);
-```
-
-실제 파라미터 이름과 반환형은 migration 또는 생성된 Supabase 타입을 확인한 뒤 사용한다. 위 코드를 그대로 추측해 적용하지 않는다.
-
-## 검증 기준
-
-각 기능마다 최소한 다음을 검증한다.
-
-- `dart format` 통과
-- `flutter analyze` 통과
-- 관련 단위/위젯 테스트 통과
-- 정상 직원이 자기 업장 데이터를 조회 가능
-- 다른 업장 직원의 데이터는 조회 및 변경 불가
-- 일반 고객과 비로그인 사용자는 직원 기능 접근 불가
-- 상태 변경은 허용된 RPC로만 가능
-- 중복 탭에도 예약 상태가 중복 처리되지 않음
-- 세션 만료 후 재로그인 또는 오류 처리가 정상 동작
-- 기존 화면 레이아웃과 사용자 흐름이 유지됨
-- iOS와 Android에서 로그인, 딥링크, 이미지 업로드, 푸시 확인
-
-## 보고 형식
-
-매 작업 완료 시 다음만 간결하게 보고한다.
-
-1. 변경한 기능
-2. 변경 파일
-3. 사용한 테이블/RPC/Edge Function
-4. 실행한 검증과 결과
-5. 남은 위험 또는 결정이 필요한 사항
-
-확인되지 않은 내용을 완료로 표시하지 않는다. 테스트하지 못했다면 테스트하지 못했다고 명시한다.
-
-## 첫 번째 작업
-
-아직 구현하지 않는다. 저장소 전체에서 Flutter의 API 호출과 FastAPI 엔드포인트를 조사하고, 위 형식의 대응표와 3개월 마이그레이션 계획을 작성한다. 계획에는 주 단위 목표, 선행 조건, 테스트 범위, 롤백 전략을 포함한다. 조사 결과를 보고한 뒤 승인을 기다린다.
+- Flutter: 바꾼 파일만 `dart format`, `flutter analyze`
+- gback: `python -m py_compile <파일>`, `/slip/*`는 비밀값 없이 401/503 확인
+- SLIP: `npx tsc --noEmit`, eslint. vitest는 Node 25 환경 문제로 기존부터 일부 실패
+- 확인하지 못한 것은 완료로 보고하지 않는다.

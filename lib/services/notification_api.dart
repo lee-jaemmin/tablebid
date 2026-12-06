@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:tablebid/methods/firebase_auth.dart';
 import 'package:tablebid/models/notification_model.dart';
 import 'package:tablebid/services/api_client.dart';
 
@@ -17,7 +18,7 @@ class NotificationApi {
       'start_time': start.toUtc().toIso8601String(),
       'end_time': end.toUtc().toIso8601String(),
     });
-    final response = await http.get(url);
+    final response = await http.get(url, headers: await firebaseAuthHeaders());
 
     if (response.statusCode == 200) {
       final List<dynamic> data = jsonDecode(response.body);

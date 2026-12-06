@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:tablebid/methods/firebase_auth.dart';
 import 'package:tablebid/models/company_model.dart';
 import 'package:tablebid/models/user_model.dart';
@@ -8,7 +9,11 @@ import 'package:http/http.dart' as http;
 class CompanyApi {
   Future<CompanyModel> getCompany(String companyId) async {
     final url = Uri.parse('${ApiClient.baseUrl}/companies/${companyId}');
-    final response = await http.get(url);
+    // 손님 화면에서도 쓰므로 로그인 상태일 때만 토큰 첨부 (owner/admin에게만 초대코드 노출)
+    final headers = FirebaseAuth.instance.currentUser == null
+        ? null
+        : await firebaseAuthHeaders();
+    final response = await http.get(url, headers: headers);
 
     if (response.statusCode == 200) {
       final Map<String, dynamic> data = jsonDecode(response.body);
@@ -124,7 +129,10 @@ class CompanyApi {
       '${ApiClient.baseUrl}/companies/$companyId/regenerate-invite-code',
     );
 
-    final response = await http.patch(url);
+    final response = await http.patch(
+      url,
+      headers: await firebaseAuthHeaders(),
+    );
 
     if (response.statusCode == 200) {
       final Map<String, dynamic> data = jsonDecode(response.body);
@@ -139,7 +147,7 @@ class CompanyApi {
     final url = Uri.parse(
       '${ApiClient.baseUrl}/companies/invite-code/${inviteCode}',
     );
-    final response = await http.get(url);
+    final response = await http.get(url, headers: await firebaseAuthHeaders());
 
     if (response.statusCode == 200) {
       final Map<String, dynamic> data = jsonDecode(response.body);
