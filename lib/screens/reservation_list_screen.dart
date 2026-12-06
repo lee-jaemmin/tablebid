@@ -265,6 +265,9 @@ class _ReservationListScreenState extends State<ReservationListScreen> {
         false;
 
     if (!confirm) return;
+    // context는 예약 한 줄의 context라 목록이 바뀌면 사라질 수 있어 미리 잡아 둔다.
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     showDialog(
       context: context,
       builder: (dialogContext) => CupertinoActivityIndicator(),
@@ -277,20 +280,19 @@ class _ReservationListScreenState extends State<ReservationListScreen> {
         fixedAt: DateTime.now(),
       );
       if (!mounted) return;
-      Navigator.pop(context);
+      navigator.pop();
     } catch (e) {
       if (!mounted) return;
-      Navigator.pop(context);
+      navigator.pop();
       print('❌ 예약 확정 실패: $e');
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('예약 확정 중 오류 발생: $e')));
+      messenger.showSnackBar(SnackBar(content: Text('예약 확정 중 오류 발생: $e')));
       return;
     }
+    if (!mounted) return;
     await showDialog<void>(
-      context: context,
+      context: this.context,
       barrierDismissible: false,
-      barrierColor: Theme.of(context).colorScheme.surface,
+      barrierColor: Theme.of(this.context).colorScheme.surface,
       builder: (lottieContext) {
         return Center(
           child: Lottie.asset(
@@ -515,6 +517,9 @@ class _ReservationListScreenState extends State<ReservationListScreen> {
         false;
 
     if (!confirm) return;
+    // context는 예약 한 줄의 context라 마지막 예약이 지워지면 사라지므로 미리 잡아 둔다.
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     showDialog(
       context: context,
       builder: (context) => CupertinoActivityIndicator(),
@@ -524,11 +529,9 @@ class _ReservationListScreenState extends State<ReservationListScreen> {
       await ReservationApi().deleteReservation(reservationId: reservation.id);
     } catch (e) {
       print('❌ 예약 내역 삭제 실패: $e');
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('예약 삭제 중 오류 발생')));
+      messenger.showSnackBar(SnackBar(content: Text('예약 삭제 중 오류 발생')));
     }
-    Navigator.pop(context);
+    navigator.pop();
   }
 
   Future<void> _noShow(
