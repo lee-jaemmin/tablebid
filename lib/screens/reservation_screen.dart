@@ -265,6 +265,13 @@ class _ReservationScreenState extends State<ReservationScreen> {
                               ],
                             ),
                             const SizedBox(height: 8),
+                            const Text(
+                              '경매 마감 시간',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ],
                         ),
                       ),
