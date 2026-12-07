@@ -212,7 +212,7 @@ class _ReservationScreenState extends State<ReservationScreen> {
       builder: (BuildContext context) {
         final primary = Theme.of(context).colorScheme.primary;
         return Container(
-          height: 560,
+          height: 640,
           child: Material(
             borderRadius: BorderRadius.circular(50),
             color: CupertinoColors.systemBackground.resolveFrom(context),
@@ -264,7 +264,7 @@ class _ReservationScreenState extends State<ReservationScreen> {
                                 ],
                               ],
                             ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 16),
                             const Text(
                               '경매 마감 시간',
                               style: TextStyle(
