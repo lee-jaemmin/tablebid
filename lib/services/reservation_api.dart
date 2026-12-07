@@ -96,6 +96,7 @@ class ReservationApi {
     bool? isFixed,
     DateTime? fixedAt,
     DateTime? arrivalAt,
+    String? reason, // 직원 테이블 이동 사유(최대 200자)
   }) async {
     final url = Uri.parse('${ApiClient.baseUrl}/reservations/$reservationId');
 
@@ -110,6 +111,7 @@ class ReservationApi {
       if (isFixed != null) 'is_fixed': isFixed,
       if (fixedAt != null) 'fixed_at': fixedAt.toUtc().toIso8601String(),
       if (arrivalAt != null) 'arrival_at': arrivalAt.toUtc().toIso8601String(),
+      if (reason != null) 'reason': reason,
     };
 
     final response = await http.patch(

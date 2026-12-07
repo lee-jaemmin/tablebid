@@ -6,6 +6,7 @@ import 'package:lottie/lottie.dart';
 import 'package:tablebid/models/reservation_model.dart';
 import 'package:tablebid/models/table_model.dart';
 import 'package:tablebid/models/web_socket_event.dart';
+import 'package:tablebid/screens/reservation_move_screen.dart';
 import 'package:tablebid/services/no_show_api.dart';
 import 'package:tablebid/services/reservation_api.dart';
 import 'package:tablebid/services/table_api.dart';
@@ -476,62 +477,33 @@ class _ReservationListScreenState extends State<ReservationListScreen> {
     await loadData();
   }
 
-  Future<void> _removeReservation(
+  // 예약을 다른 테이블로 이동한다. 이 테이블 목록에서는 웹소켓 reservation_deleted로 빠진다.
+  Future<void> _moveReservation(
     BuildContext context,
     TableModel table,
     ReservationModel reservation,
   ) async {
-    final confirm =
-        await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('예약 취소'),
-            content: const Text('예약을 취소하시겠습니까?'),
-            actions: [
-              Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () => Navigator.pop(context, false),
-                      child: const Text('아니오'),
-                    ),
-                  ),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.red,
-                      ),
-                      onPressed: () => Navigator.pop(context, true),
-                      child: const Text(
-                        '예',
-                        style: TextStyle(color: Colors.white),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ) ??
-        false;
-
-    if (!confirm) return;
-    // context는 예약 한 줄의 context라 마지막 예약이 지워지면 사라지므로 미리 잡아 둔다.
-    final navigator = Navigator.of(context);
+    // context는 예약 한 줄의 context라 이동 후 사라지므로 미리 잡아 둔다.
     final messenger = ScaffoldMessenger.of(context);
-    showDialog(
-      context: context,
-      builder: (context) => CupertinoActivityIndicator(),
-      barrierDismissible: false,
+    final movedTo = await Navigator.of(context).push<TableModel>(
+      MaterialPageRoute(
+        builder: (_) => ReservationMoveScreen(
+          companyId: widget.companyId,
+          fromTable: table,
+          reservation: reservation,
+        ),
+      ),
     );
-    try {
-      await ReservationApi().deleteReservation(reservationId: reservation.id);
-    } catch (e) {
-      print('❌ 예약 내역 삭제 실패: $e');
-      messenger.showSnackBar(SnackBar(content: Text('예약 삭제 중 오류 발생')));
-    }
-    navigator.pop();
+    if (movedTo == null || !mounted) return;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          '${reservation.customerName} 예약을 ${movedTo.tablename} 테이블로 이동했습니다.',
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+    await loadData(showLoading: false);
   }
 
   Future<void> _noShow(
@@ -802,16 +774,17 @@ class _ReservationListScreenState extends State<ReservationListScreen> {
                                 ),
                               ),
                               IconButton(
-                                tooltip: '취소',
-                                onPressed: () => _removeReservation(
-                                  context,
-                                  _table!,
-                                  reservation,
-                                ),
-                                icon: const Icon(
-                                  Icons.remove_circle,
-                                  color: Colors.red,
-                                ),
+                                tooltip: '테이블 이동',
+                                // 확정된 예약은 서버에서도 이동 불가(409)
+                                onPressed: reservation.isFixed == true
+                                    ? null
+                                    : () => _moveReservation(
+                                        context,
+                                        _table!,
+                                        reservation,
+                                      ),
+                                icon: const Icon(Icons.swap_horiz_rounded),
+                                color: Theme.of(context).colorScheme.primary,
                               ),
                             ],
                           ),
