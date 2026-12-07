@@ -195,7 +195,7 @@ class _InformationWindowState extends State<InformationWindow> {
         barrierDismissible: false,
         builder: (dialogContext) => AlertDialog(
           content: const Text(
-            '해당 테이블은 경매를 통해 입장한 테이블로 가격이 고정되어있습니다. 가격 유지를 해제하고 추가 구매를 받으시겠습니까?',
+            '해당 테이블은 예약을 통해 입장한 테이블로 가격이 고정되어있습니다. 가격 유지를 해제하고 추가 구매를 받으시겠습니까?',
           ),
           actions: [
             Row(

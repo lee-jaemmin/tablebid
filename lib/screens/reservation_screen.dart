@@ -84,7 +84,7 @@ class _ReservationScreenState extends State<ReservationScreen> {
         _bidDaysLoaded = true;
       });
     } catch (e) {
-      print('입찰 운영 요일 불러오기 실패: $e');
+      print('예약 운영 요일 불러오기 실패: $e');
     }
   }
 
@@ -122,7 +122,7 @@ class _ReservationScreenState extends State<ReservationScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         content: const Text(
-          '모든 테이블의 최상위 입찰을 수락하시겠습니까?',
+          '모든 테이블의 최상위 예약을 수락하시겠습니까?',
           style: TextStyle(fontSize: 16),
         ),
         actions: [
@@ -223,7 +223,7 @@ class _ReservationScreenState extends State<ReservationScreen> {
                   Padding(
                     padding: const EdgeInsets.all(16.0),
                     child: Text(
-                      '테이블 경매 설정',
+                      '테이블 예약 설정',
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w600,
@@ -266,7 +266,7 @@ class _ReservationScreenState extends State<ReservationScreen> {
                             ),
                             const SizedBox(height: 16),
                             const Text(
-                              '경매 마감 시간',
+                              '예약 마감 시간',
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
@@ -338,7 +338,7 @@ class _ReservationScreenState extends State<ReservationScreen> {
           }
           bidDaysSaved = true;
         } catch (e) {
-          print('입찰 운영 요일 저장 실패: $e');
+          print('예약 운영 요일 저장 실패: $e');
           bidDaysFailed = true;
         }
         if (!mounted) return;
@@ -357,8 +357,8 @@ class _ReservationScreenState extends State<ReservationScreen> {
           SnackBar(
             content: Text(
               bidDaysFailed
-                  ? '마감 시간은 저장됐지만 입찰 운영 요일 저장에 실패했습니다.'
-                  : "경매 설정이 저장되었습니다.",
+                  ? '마감 시간은 저장됐지만 예약 운영 요일 저장에 실패했습니다.'
+                  : "예약 설정이 저장되었습니다.",
             ),
             duration: Duration(seconds: 2),
             behavior: SnackBarBehavior.floating,
@@ -372,15 +372,15 @@ class _ReservationScreenState extends State<ReservationScreen> {
         final String? message;
         if (bidDaysSaved) {
           message = tableReserved
-              ? '입찰 운영 요일은 저장됐지만, 경매 진행 중인 테이블이 있어 마감 시간은 바꾸지 못했습니다.'
-              : '입찰 운영 요일은 저장됐지만, 마감 시간은 바꾸지 못했습니다.';
+              ? '예약 운영 요일은 저장됐지만, 예약 진행 중인 테이블이 있어 마감 시간은 바꾸지 못했습니다.'
+              : '예약 운영 요일은 저장됐지만, 마감 시간은 바꾸지 못했습니다.';
         } else if (bidDaysFailed) {
           message = tableReserved
-              ? '입찰 운영 요일 저장에 실패했고, 경매 진행 중인 테이블이 있어 마감 시간도 바꾸지 못했습니다.'
-              : '입찰 운영 요일과 마감 시간을 저장하지 못했습니다.';
+              ? '예약 운영 요일 저장에 실패했고, 예약 진행 중인 테이블이 있어 마감 시간도 바꾸지 못했습니다.'
+              : '예약 운영 요일과 마감 시간을 저장하지 못했습니다.';
         } else {
           message = tableReserved
-              ? '경매 진행 중인 테이블이 있어 경매 마감 시간 일괄 설정에 실패하였습니다.'
+              ? '예약 진행 중인 테이블이 있어 예약 마감 시간 일괄 설정에 실패하였습니다.'
               : null;
         }
         if (message != null) {
@@ -436,7 +436,7 @@ class _ReservationScreenState extends State<ReservationScreen> {
     }
     if (_hasLoadError) {
       return Scaffold(
-        appBar: AppBar(title: const Text('경매(예약) 관리')),
+        appBar: AppBar(title: const Text('예약 관리')),
         body: Center(
           child: ElevatedButton(
             onPressed: () {
@@ -467,8 +467,8 @@ class _ReservationScreenState extends State<ReservationScreen> {
         appBar: AppBar(
           centerTitle: true,
           title: !_isEditingMode
-              ? const Text('경매(예약) 관리')
-              : const Text('경매 설정 변경'),
+              ? const Text('예약 관리')
+              : const Text('예약 설정 변경'),
           actions: [
             if (!_isEditingMode)
               Padding(

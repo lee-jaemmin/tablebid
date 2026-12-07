@@ -159,7 +159,7 @@ class _ReservationAlertState extends State<ReservationAlert> {
       behavior: HitTestBehavior.opaque,
       onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
       child: AlertDialog(
-        title: Text('${widget.table.tablename} 입찰 등록'),
+        title: Text('${widget.table.tablename} 예약 등록'),
         content: SizedBox(
           width: MediaQuery.of(context).size.width * 0.9,
           child: SingleChildScrollView(
@@ -210,7 +210,7 @@ class _ReservationAlertState extends State<ReservationAlert> {
                 TextField(
                   controller: _priceController,
                   keyboardType: TextInputType.number,
-                  decoration: InputDecoration(labelText: '입찰가 (단위: 원)'),
+                  decoration: InputDecoration(labelText: '예약 금액 (단위: 원)'),
                   inputFormatters: [PriceFormatters()],
                 ),
                 SizedBox(height: 12),
@@ -287,7 +287,7 @@ class _ReservationAlertState extends State<ReservationAlert> {
                       Navigator.pop(context);
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text('경매 기능을 먼저 켜주세요'),
+                          content: Text('예약 기능을 먼저 켜주세요'),
                           behavior: SnackBarBehavior.floating,
                         ),
                       );

@@ -30,14 +30,14 @@ class PublicTableGrid extends StatelessWidget {
         // final isBidClosed =
         //     table.bidEndAt != null && !table.bidEndAt!.isAfter(DateTime.now());
         final statusText = !table.bidAvailable
-            ? '경매 불가'
+            ? '예약 불가'
             : isInUse
             ? '사용 중\n${table.registeredAt == null ? '--:--' : DateFormat('HH:mm').format(table.registeredAt!.toLocal())} 입장'
             : table.isReserved
             ? '예약 확정'
             : table.hasReservations
-            ? '입찰 중'
-            : '입찰 가능';
+            ? '예약 중'
+            : '예약 가능';
         final showBidEndAt =
             table.bidAvailable && !isInUse && !table.isReserved;
         final color = !table.bidAvailable
@@ -97,7 +97,7 @@ class PublicTableGrid extends StatelessWidget {
                       children: [
                         Text(
                           maxLines: 1,
-                          '경매 마감',
+                          '예약 마감',
                           style: TextStyle(fontSize: 12, color: Colors.black),
                         ),
                         const SizedBox(width: 4),

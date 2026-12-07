@@ -185,13 +185,13 @@ class _CustomerBidModifyAlertState extends State<CustomerBidModifyAlert> {
       final messenger = ScaffoldMessenger.of(context);
       Navigator.pop(context, true);
       messenger.showSnackBar(
-        SnackBar(content: Text('입찰 수정 성공: ${widget.table.tablename}')),
+        SnackBar(content: Text('예약 수정 성공: ${widget.table.tablename}')),
       );
     } catch (e) {
       if (!mounted) return;
       setState(() {
         print('예약 수정 중 오류: $e');
-        _errorText = '입찰 수정 중 오류가 발생했습니다.';
+        _errorText = '예약 수정 중 오류가 발생했습니다.';
         _isSubmitting = false;
       });
     }
@@ -327,7 +327,7 @@ class _CustomerBidModifyAlertState extends State<CustomerBidModifyAlert> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
 
               children: [
-                Expanded(child: Text('${widget.table.tablename} 경매 수정')),
+                Expanded(child: Text('${widget.table.tablename} 예약 수정')),
                 TextButton(
                   
                   style: ElevatedButton.styleFrom(
@@ -401,7 +401,7 @@ class _CustomerBidModifyAlertState extends State<CustomerBidModifyAlert> {
                         controller: _priceController,
                         keyboardType: TextInputType.number,
                         decoration: const InputDecoration(
-                          labelText: '입찰가 (단위: 원)',
+                          labelText: '예약 금액 (단위: 원)',
                         ),
                         inputFormatters: [PriceFormatters()],
                       ),

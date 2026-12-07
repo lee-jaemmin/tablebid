@@ -642,7 +642,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           },
           items: const [
             BottomNavigationBarItem(icon: Icon(Icons.home), label: '홈'),
-            BottomNavigationBarItem(icon: Icon(Icons.gavel), label: '경매'),
+            BottomNavigationBarItem(icon: Icon(Icons.gavel), label: '예약'),
             BottomNavigationBarItem(
               icon: Icon(Icons.chat_bubble_outline),
               label: '채팅',

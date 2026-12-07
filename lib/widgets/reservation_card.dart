@@ -115,23 +115,23 @@ class ReservationCard extends StatelessWidget {
                           )
                         : hasReservation ?
                         const Text(
-                            '입찰 중',
+                            '예약 중',
                             style: TextStyle(fontSize: 12, color: Colors.black),
                           ) 
                           :
                         const Text(
-                            '입찰 가능',
+                            '예약 가능',
                             style: TextStyle(fontSize: 12, color: Colors.black),
                           )
                   : Text(
-                      '경매 불가',
+                      '예약 불가',
                       style: TextStyle(color: Colors.black, fontSize: 12),
                     ),
               if (showBidEndAt) ...[
                 const SizedBox(height: 4),
                 Text(
                   maxLines: 1,
-                  '경매 마감 ${table.bidEndAt == null ? '--:--' : DateFormat('HH:mm').format(table.bidEndAt!.toLocal())}',
+                  '예약 마감 ${table.bidEndAt == null ? '--:--' : DateFormat('HH:mm').format(table.bidEndAt!.toLocal())}',
                   style: const TextStyle(fontSize: 12, color: Colors.black),
                 ),
               ],

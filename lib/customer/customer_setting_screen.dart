@@ -237,7 +237,7 @@ class _CustomerSettingScreenState extends State<CustomerSettingScreen> {
                 Divider(height: 1, color: Colors.grey.shade100),
                 ListTile(
                   leading: const Icon(Icons.gavel, size: 18),
-                  title: const Text('내 입찰 보기'),
+                  title: const Text('내 예약 보기'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.pushNamed(customerMyBidsRouteName),
                 ),

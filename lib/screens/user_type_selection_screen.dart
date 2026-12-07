@@ -104,7 +104,7 @@ class _UserTypeSelectionScreenState extends State<UserTypeSelectionScreen> {
                     const SizedBox(height: 30),
                     _buildTypeCard(
                       title: '손님으로 이용하기',
-                      subtitle: '다양한 매장의 테이블을 예약 및 경매에 참여할 수 있습니다.',
+                      subtitle: '다양한 매장의 테이블을 예약할 수 있습니다.',
                       icon: Icons.person_outline,
                       onTap: _selectCustomer,
                     ),

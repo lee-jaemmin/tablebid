@@ -240,7 +240,7 @@ class _ReservationListScreenState extends State<ReservationListScreen> {
           builder: (context) => AlertDialog(
             title: const Text('예약 확정'),
             content: Text(
-              '이 입찰을 ${table.tablename}번 예약으로\n확정하시겠습니까?',
+              '이 예약을 ${table.tablename}번 테이블로\n확정하시겠습니까?',
             ),
             actions: [
               Row(
@@ -616,7 +616,7 @@ class _ReservationListScreenState extends State<ReservationListScreen> {
         : ([..._reservations]..removeAt(fixedReservationIndex));
     return Scaffold(
       appBar: AppBar(
-        title: Text('${_table!.tablename} 경매'),
+        title: Text('${_table!.tablename} 예약'),
         actions: [
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 12, 12, 12),
@@ -673,7 +673,7 @@ class _ReservationListScreenState extends State<ReservationListScreen> {
                         ? ElevatedButton(
                             onPressed: () {},
                             child: Text(
-                              '경매 마감',
+                              '예약 마감',
                               style: TextStyle(
                                 fontSize: 12,
                                 color: Colors.black,
@@ -695,7 +695,7 @@ class _ReservationListScreenState extends State<ReservationListScreen> {
                         : ElevatedButton(
                             onPressed: () {},
                             child: Text(
-                              '입찰 중',
+                              '예약 중',
                               style: TextStyle(
                                 fontSize: 12,
                                 color: Colors.black,

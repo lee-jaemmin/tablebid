@@ -43,7 +43,7 @@ class FixedReservationTile extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               Text(
-                '입찰 수락 시간: ${reservation.fixedAt == null ? '--:--' : DateFormat('HH:mm').format(reservation.fixedAt!)}',
+                '예약 수락 시간: ${reservation.fixedAt == null ? '--:--' : DateFormat('HH:mm').format(reservation.fixedAt!)}',
                 style: const TextStyle(fontSize: 16),
               ),
               const SizedBox(height: 4),

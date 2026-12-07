@@ -57,7 +57,7 @@ class _BidPriceAlertState extends State<BidPriceAlert> {
       if (mounted) Navigator.pop(context); // info_alert 내리기
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('해당 테이블은 경매가 비활성화 되어있습니다. 경매 기능을 먼저 켜주세요'),
+          content: Text('해당 테이블은 예약이 비활성화 되어있습니다. 예약 기능을 먼저 켜주세요'),
           duration: Duration(seconds: 3),
           behavior: SnackBarBehavior.floating,
         ),
@@ -97,7 +97,7 @@ class _BidPriceAlertState extends State<BidPriceAlert> {
                   Padding(
                     padding: const EdgeInsets.all(16),
                     child: Text(
-                      '경매 마감 시간 설정',
+                      '예약 마감 시간 설정',
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w600,
@@ -171,7 +171,7 @@ class _BidPriceAlertState extends State<BidPriceAlert> {
       navigator.pop(); // info 내리기
       messenger.showSnackBar(
         SnackBar(
-          content: Text("경매 마감 시간이 변경되었습니다."),
+          content: Text("예약 마감 시간이 변경되었습니다."),
           duration: Duration(seconds: 2),
           behavior: SnackBarBehavior.floating,
         ),
@@ -183,9 +183,9 @@ class _BidPriceAlertState extends State<BidPriceAlert> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(bidAvailable ? '경매 기능 켜기' : '경매 기능 끄기'),
+        title: Text(bidAvailable ? '예약 기능 켜기' : '예약 기능 끄기'),
         content: Text(
-          '${widget.table.tablename}번 테이블의 경매 기능을 ${bidAvailable ? 'on' : 'off'} 하시겠습니까?',
+          '${widget.table.tablename}번 테이블의 예약 기능을 ${bidAvailable ? 'on' : 'off'} 하시겠습니까?',
         ),
         actions: [
           Row(
@@ -229,10 +229,10 @@ class _BidPriceAlertState extends State<BidPriceAlert> {
     } catch (e) {
       if (!mounted) return;
       navigator.pop(); // 로딩바
-      print('경매 ${bidAvailable ? '켜는' : '끄는'} 중 에러: $e');
+      print('예약 ${bidAvailable ? '켜는' : '끄는'} 중 에러: $e');
       messenger.showSnackBar(
         SnackBar(
-          content: Text('경매 기능 ${bidAvailable ? '켜는' : '끄는'} 중 오류 발생: $e'),
+          content: Text('예약 기능 ${bidAvailable ? '켜는' : '끄는'} 중 오류 발생: $e'),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -248,7 +248,7 @@ class _BidPriceAlertState extends State<BidPriceAlert> {
         title: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Expanded(child: Text('${widget.table.tablename} 경매 설정')),
+            Expanded(child: Text('${widget.table.tablename} 예약 설정')),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: widget.table.bidAvailable
@@ -261,7 +261,7 @@ class _BidPriceAlertState extends State<BidPriceAlert> {
               onPressed: () =>
                   _changeBidAvailability(!widget.table.bidAvailable),
               child: Text(
-                widget.table.bidAvailable ? '경매 끄기' : '경매 켜기',
+                widget.table.bidAvailable ? '예약 끄기' : '예약 켜기',
                 style: TextStyle(color: Colors.white),
               ),
             ),
@@ -276,7 +276,7 @@ class _BidPriceAlertState extends State<BidPriceAlert> {
                 TextField(
                   controller: _priceController,
                   keyboardType: TextInputType.number,
-                  decoration: InputDecoration(labelText: '최소 입찰가 (단위: 원)'),
+                  decoration: InputDecoration(labelText: '최소 예약 금액 (단위: 원)'),
                   inputFormatters: [PriceFormatters()],
                 ),
                 SizedBox(height: 12),
@@ -294,7 +294,7 @@ class _BidPriceAlertState extends State<BidPriceAlert> {
                       _bidEndAtController.text,
                       style: TextStyle(fontSize: 16),
                     ),
-                    decoration: InputDecoration(labelText: '경매 마감 시간'),
+                    decoration: InputDecoration(labelText: '예약 마감 시간'),
                   ),
                 ),
                 SizedBox(height: 12),

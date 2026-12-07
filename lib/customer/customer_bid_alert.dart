@@ -96,7 +96,7 @@ class _CustomerBidAlertState extends State<CustomerBidAlert> {
     if (bidPrice < standard) {
       setState(() {
         _errorText =
-            '테이블 최소 금액보다 낮은 액수는 입찰 불가합니다.\n최소 금액: ${formatPrice(standard)}';
+            '테이블 최소 금액보다 낮은 액수는 예약 불가합니다.\n최소 금액: ${formatPrice(standard)}';
       });
       return;
     }
@@ -127,7 +127,7 @@ class _CustomerBidAlertState extends State<CustomerBidAlert> {
       final messenger = ScaffoldMessenger.of(context);
       Navigator.pop(context, true);
       messenger.showSnackBar(
-        SnackBar(content: Text('입찰 성공: ${widget.table.tablename}')),
+        SnackBar(content: Text('예약 성공: ${widget.table.tablename}')),
       );
     } catch (e) {
       if (e.toString().contains("Too many reservations")) {
@@ -146,7 +146,7 @@ class _CustomerBidAlertState extends State<CustomerBidAlert> {
       if (!mounted) return;
       setState(() {
         print("예약 등록 중 오류: $e");
-        _errorText = '입찰 등록 중 오류가 발생했습니다.';
+        _errorText = '예약 등록 중 오류가 발생했습니다.';
         _isSubmitting = false;
       });
     }
@@ -159,7 +159,7 @@ class _CustomerBidAlertState extends State<CustomerBidAlert> {
       behavior: HitTestBehavior.opaque,
       onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
       child: AlertDialog(
-        title: Text('${widget.table.tablename} 경매 참여'),
+        title: Text('${widget.table.tablename} 예약 참여'),
         content: SizedBox(
           width: MediaQuery.of(context).size.width * 0.9,
           child: SingleChildScrollView(
@@ -197,7 +197,7 @@ class _CustomerBidAlertState extends State<CustomerBidAlert> {
                 TextField(
                   controller: _priceController,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: '입찰가 (단위: 원)'),
+                  decoration: const InputDecoration(labelText: '예약 금액 (단위: 원)'),
                   inputFormatters: [PriceFormatters()],
                 ),
                 if (_errorText != null) ...[

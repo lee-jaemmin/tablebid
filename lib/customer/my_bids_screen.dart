@@ -45,7 +45,7 @@ class _MyBidsScreenState extends State<MyBidsScreen> {
       if (!mounted) return;
       final message = FirebaseAuth.instance.currentUser == null
           ? '로그인이 필요합니다'
-          : '입찰 내역을 불러오지 못했습니다.';
+          : '예약 내역을 불러오지 못했습니다.';
       setState(() {
         _isLoading = false;
         _hasError = true;
@@ -111,7 +111,7 @@ class _MyBidsScreenState extends State<MyBidsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('내 입찰 보기'),
+        title: const Text('내 예약 보기'),
         actions: [
           IconButton(
             tooltip: '도움말',
@@ -135,7 +135,7 @@ class _MyBidsScreenState extends State<MyBidsScreen> {
               ),
             )
           : _bids.isEmpty
-          ? const Center(child: Text('입찰 내역이 없습니다.'))
+          ? const Center(child: Text('예약 내역이 없습니다.'))
           : ListView.separated(
               padding: const EdgeInsets.all(12),
               itemCount: _bids.length,

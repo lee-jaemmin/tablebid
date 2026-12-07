@@ -42,7 +42,7 @@ class _CustomerBidTableChangeScreenState
     if (toTable.id == widget.currentTableId) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('현재 입찰 중인 테이블입니다.')));
+      ).showSnackBar(const SnackBar(content: Text('현재 예약 중인 테이블입니다.')));
       return;
     }
     if (FirebaseAuth.instance.currentUser?.uid != widget.userId) {

@@ -151,8 +151,8 @@ class _CustomerBidListScreenState extends State<CustomerBidListScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('입찰 취소'),
-        content: const Text('내 입찰을 취소하시겠습니까?'),
+        title: const Text('예약 취소'),
+        content: const Text('내 예약을 취소하시겠습니까?'),
         actions: [
           Row(
             children: [
@@ -192,7 +192,7 @@ class _CustomerBidListScreenState extends State<CustomerBidListScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('입찰 취소 중 오류가 발생했습니다.')));
+      ).showSnackBar(const SnackBar(content: Text('예약 취소 중 오류가 발생했습니다.')));
     }
   }
 
@@ -234,7 +234,7 @@ class _CustomerBidListScreenState extends State<CustomerBidListScreen> {
         : ([..._reservations]..removeAt(fixedReservationIndex));
     return Scaffold(
       appBar: AppBar(
-        title: Text('${widget.table.tablename}번 경매'),
+        title: Text('${widget.table.tablename}번 예약'),
         actions: [
           IconButton(
             onPressed: _loadReservations,
@@ -249,7 +249,7 @@ class _CustomerBidListScreenState extends State<CustomerBidListScreen> {
           backgroundColor: Theme.of(context).colorScheme.primary,
           foregroundColor: Colors.white,
           onPressed: _addBid,
-          tooltip: '입찰 추가',
+          tooltip: '예약 추가',
           child: const Icon(Icons.add),
         ),
       ),
@@ -266,11 +266,11 @@ class _CustomerBidListScreenState extends State<CustomerBidListScreen> {
                   });
                   _loadReservations();
                 },
-                child: const Text('입찰 내역 다시 불러오기'),
+                child: const Text('예약 내역 다시 불러오기'),
               ),
             )
           : _reservations.isEmpty
-          ? const Center(child: Text('입찰 내역이 없습니다.'))
+          ? const Center(child: Text('예약 내역이 없습니다.'))
           : RefreshIndicator(
               onRefresh: _loadReservations,
               child: SingleChildScrollView(
@@ -350,7 +350,7 @@ class _CustomerBidListScreenState extends State<CustomerBidListScreen> {
                           ),
                         ),
                         child: Text(
-                          fixedReservation == null ? '입찰 중' : '경매 마감',
+                          fixedReservation == null ? '예약 중' : '예약 마감',
                           style: TextStyle(
                             fontSize: 12,
                             color: fixedReservation == null
@@ -439,7 +439,7 @@ class _CustomerBidTile extends StatelessWidget {
                   borderRadius: BorderRadiusGeometry.circular(8),
                 ),
               ),
-              child: const Text('내 입찰', style: TextStyle(fontSize: 12)),
+              child: const Text('내 예약', style: TextStyle(fontSize: 12)),
             )
           : null,
     );
