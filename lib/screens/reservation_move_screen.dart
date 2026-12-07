@@ -189,29 +189,35 @@ class _ReservationMoveScreenState extends State<ReservationMoveScreen> {
                   ),
                   body: Column(
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                        child: TextField(
-                          controller: _reasonController,
-                          maxLength: 200,
-                          onChanged: (_) => setState(() => _reasonError = null),
-                          decoration: InputDecoration(
-                            labelText: '이동 사유 (필수)',
-                            labelStyle: const TextStyle(color: Colors.grey),
-                            errorText: _reasonError,
-                          ),
+                      // 이동 사유 입력란 + 빠른 선택 칩을 한 묶음으로 보여준다.
+                      Container(
+                        margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
                         ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Wrap(
-                            spacing: 8,
-                            children: _quickReasons
-                                .map((reason) => _reasonChip(reason))
-                                .toList(),
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            TextField(
+                              controller: _reasonController,
+                              maxLength: 200,
+                              onChanged: (_) =>
+                                  setState(() => _reasonError = null),
+                              decoration: InputDecoration(
+                                labelText: '고객님께 알려드릴 이동 사유를 적어주세요.',
+                                labelStyle: const TextStyle(color: Colors.grey),
+                                errorText: _reasonError,
+                              ),
+                            ),
+                            Wrap(
+                              spacing: 8,
+                              children: _quickReasons
+                                  .map((reason) => _reasonChip(reason))
+                                  .toList(),
+                            ),
+                          ],
                         ),
                       ),
                       Expanded(

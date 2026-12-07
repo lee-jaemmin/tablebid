@@ -11,7 +11,6 @@ import 'package:tablebid/services/no_show_api.dart';
 import 'package:tablebid/services/reservation_api.dart';
 import 'package:tablebid/services/table_api.dart';
 import 'package:tablebid/services/websocket_service.dart';
-import 'package:tablebid/widgets/fixed_reservation_tile.dart';
 import 'package:tablebid/widgets/price_formatter.dart';
 import 'package:tablebid/widgets/reservation_alert.dart';
 import 'package:intl/intl.dart';
@@ -61,7 +60,8 @@ class _ReservationListScreenState extends State<ReservationListScreen> {
           return;
         }
         if (event.type != 'reservation_updated' &&
-            event.type != 'reservation_deleted') return;
+            event.type != 'reservation_deleted')
+          return;
         if (event.payload['table_id'] != widget.tableId) return;
         if (event.type == 'reservation_deleted') {
           setState(() {
@@ -72,13 +72,17 @@ class _ReservationListScreenState extends State<ReservationListScreen> {
         }
         final reservation = ReservationModel.fromJson(event.payload);
         setState(() {
-          final index = _reservations.indexWhere((item) => item.id == reservation.id);
+          final index = _reservations.indexWhere(
+            (item) => item.id == reservation.id,
+          );
           if (index == -1) {
             _reservations.add(reservation);
           } else {
             _reservations[index] = reservation;
           }
-          _reservations.sort((a, b) => (b.bidPrice ?? 0).compareTo(a.bidPrice ?? 0));
+          _reservations.sort(
+            (a, b) => (b.bidPrice ?? 0).compareTo(a.bidPrice ?? 0),
+          );
           _tableReserved = _reservations.any((item) => item.isFixed == true);
         });
       } catch (e) {
@@ -103,10 +107,10 @@ class _ReservationListScreenState extends State<ReservationListScreen> {
     try {
       final table = await TableApi().getTable(widget.tableId);
       _table = table;
-    } catch(e) {
+    } catch (e) {
       print('예약 리스트 스크린 에러: $e');
     }
-    if(_table == null) return;
+    if (_table == null) return;
     final reservations = await ReservationApi().getReservationsByTable(
       _table!.id,
     );
@@ -239,9 +243,7 @@ class _ReservationListScreenState extends State<ReservationListScreen> {
           context: context,
           builder: (context) => AlertDialog(
             title: const Text('예약 확정'),
-            content: Text(
-              '이 예약을 ${table.tablename}번 테이블로\n확정하시겠습니까?',
-            ),
+            content: Text('이 예약을 ${table.tablename}번 테이블로\n확정하시겠습니까?'),
             actions: [
               Row(
                 children: [
@@ -357,9 +359,7 @@ class _ReservationListScreenState extends State<ReservationListScreen> {
           context: context,
           builder: (context) => AlertDialog(
             title: const Text('예약 확정 취소'),
-            content: Text(
-              '${table.tablename}번 테이블에 확정된 이 예약을 취소하시겠습니까?',
-            ),
+            content: Text('${table.tablename}번 테이블에 확정된 이 예약을 취소하시겠습니까?'),
             actions: [
               Row(
                 children: [
@@ -475,6 +475,122 @@ class _ReservationListScreenState extends State<ReservationListScreen> {
     }
     Navigator.pop(context);
     await loadData();
+  }
+
+  // 선택받지 못한 예약(회색 카드)과 '예약 마감' 띠가 같이 쓰는 회색
+  static const _dimmedBackground = Color.fromARGB(255, 238, 238, 238);
+  static final _dimmedBorder = Colors.grey.shade500;
+
+  // 예약 목록 위의 상태 띠(예약 진행 중 / 확정된 예약 / 예약 마감). 카드와 같은 너비.
+  Widget _statusBand({
+    required String title,
+    String? detail,
+    required Color background,
+    required Color foreground,
+    Color? border,
+    required bool centerAlign
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(14),
+        border: border == null ? null : Border.all(color: border, width: 1.2),
+      ),
+      child: Text.rich(
+        textAlign: centerAlign ? TextAlign.center : TextAlign.left,
+        TextSpan(
+          children: [
+            TextSpan(
+              text: title,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            if (detail != null) TextSpan(text: ' · $detail'),
+          ],
+        ),
+        style: TextStyle(fontSize: 14, color: foreground),
+      ),
+    );
+  }
+
+  // 카드 아래 버튼. primary면 파란 바탕, 아니면 흰 바탕.
+  Widget _cardButton(
+    String label,
+    VoidCallback? onPressed, {
+    bool primary = false,
+  }) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Expanded(
+      child: OutlinedButton(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          backgroundColor: primary ? colorScheme.primary : Colors.white,
+          foregroundColor: primary ? Colors.white : Colors.black,
+          disabledBackgroundColor: Colors.grey.shade300,
+          disabledForegroundColor: Colors.grey.shade600,
+          side: BorderSide(
+            color: primary && onPressed != null
+                ? colorScheme.primary
+                : Colors.grey.shade300,
+          ),
+          minimumSize: const Size.fromHeight(44),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(12)),
+          ),
+        ),
+        child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+      ),
+    );
+  }
+
+  // 예약 한 건 카드: 이름 / 번호 / 가격·도착 시간 + 버튼들.
+  // dimmed: 확정되지 못한 예약(회색). 채도·테두리 형식은 파란 카드와 같다.
+  Widget _reservationCard({
+    required ReservationModel reservation,
+    required List<Widget> buttons,
+    bool dimmed = false,
+  }) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final time = reservation.reservationTime;
+    final priceAndTime = [
+      formatPrice(reservation.bidPrice!),
+      if (time != null) '도착 ${DateFormat('HH:mm').format(time)}',
+    ].join(' · ');
+    final subStyle = TextStyle(fontSize: 13, color: Colors.grey.shade700);
+    final children = <Widget>[];
+    for (final button in buttons) {
+      if (children.isNotEmpty) children.add(const SizedBox(width: 8));
+      children.add(button);
+    }
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        color: dimmed ? _dimmedBackground : colorScheme.secondary,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: dimmed ? _dimmedBorder : colorScheme.primary,
+          width: 1.2,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            reservation.customerName,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 4),
+          Text(reservation.customerPhone, style: subStyle),
+          const SizedBox(height: 2),
+          Text(priceAndTime, style: subStyle),
+          const SizedBox(height: 12),
+          Row(children: children),
+        ],
+      ),
+    );
   }
 
   // 예약을 다른 테이블로 이동한다. 이 테이블 목록에서는 웹소켓 reservation_deleted로 빠진다.
@@ -596,15 +712,13 @@ class _ReservationListScreenState extends State<ReservationListScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(
-        body: Center(child: CupertinoActivityIndicator()),
-      );
+      return const Scaffold(body: Center(child: CupertinoActivityIndicator()));
     } else if (_table == null) {
       return const Scaffold(
         body: Center(child: Text('예약 리스트를 불러오는데 실패했습니다. 다시 시도해주세요.')),
       );
     }
-    
+
     final fixedReservationIndex = _reservations.indexWhere(
       (reservation) => reservation.isFixed == true,
     );
@@ -650,83 +764,74 @@ class _ReservationListScreenState extends State<ReservationListScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  fixedReservation == null
-                      ? SizedBox.shrink()
-                      : FixedReservationTile(
-                          reservation: fixedReservation,
-                          onCheckIn: () => _admitReservation(
-                            context,
-                            _table!,
-                            fixedReservation,
+                  if (fixedReservation != null) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                      child: _statusBand(
+                        title: '확정된 예약',
+                        background: Colors.green,
+                        foreground: Colors.white,
+                        centerAlign: false,
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                      child: _reservationCard(
+                        reservation: fixedReservation,
+
+                        buttons: [
+                          _cardButton(
+                            '노쇼처리',
+                            () => _noShow(context, _table!, fixedReservation),
                           ),
-                          onCancel: () => _unfixReservation(
-                            context,
-                            _table!,
-                            fixedReservation,
-                          ),
-                          onNoshow: () =>
-                              _noShow(context, _table!, fixedReservation),
-                        ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                    child: _tableReserved
-                        ? ElevatedButton(
-                            onPressed: () {},
-                            child: Text(
-                              '예약 마감',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.black,
-                              ),
-                            ),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.grey,
-                              minimumSize: const Size(60, 32),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 6,
-                              ),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadiusGeometry.circular(8),
-                              ),
-                            ),
-                          )
-                        : ElevatedButton(
-                            onPressed: () {},
-                            child: Text(
-                              '예약 중',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.black,
-                              ),
-                            ),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color.fromARGB(
-                                229,
-                                255,
-                                153,
-                                0,
-                              ),
-                              minimumSize: const Size(60, 32),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 6,
-                              ),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadiusGeometry.circular(8),
-                              ),
+                          _cardButton(
+                            '취소하기',
+                            () => _unfixReservation(
+                              context,
+                              _table!,
+                              fixedReservation,
                             ),
                           ),
-                  ),
+                          _cardButton(
+                            '입장시키기',
+                            () => _admitReservation(
+                              context,
+                              _table!,
+                              fixedReservation,
+                            ),
+                            primary: true,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (fixedReservation == null || leftBidList.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                      child: fixedReservation == null
+                          ? _statusBand(
+                              title: '예약 진행 중',
+                              detail:
+                                  '${_table!.bidEndAt == null ? '--:--' : DateFormat('HH:mm').format(_table!.bidEndAt!.toLocal())} 마감',
+                              background: Colors.white,
+                              foreground: Colors.black,
+                              centerAlign: false
+                            )
+                          : _statusBand(
+                              title: '예약 마감',
+                              // 띠 없이 글자만
+                              background: Colors.transparent,
+                              foreground: Colors.black,
+                              centerAlign: true
+                            ),
+                    ),
                   ListView.separated(
                     shrinkWrap:
                         true, // single~: 자식에게 무제한 높이 제공 -> Listview높이를 못 정해서 Render Error
                     physics: const NeverScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(12),
                     itemCount: leftBidList.length,
-                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    separatorBuilder: (_, __) => const SizedBox(height: 10),
                     itemBuilder: (context, index) {
                       final reservation = leftBidList[index];
                       // final purchases =
@@ -740,55 +845,34 @@ class _ReservationListScreenState extends State<ReservationListScreen> {
                       //   0,
                       //   (sum, item) => (sum += item.unitPrice * item.quantity),
                       // );
-                      return GestureDetector(
-                        // onTap: 소유자 확인 로직 교체 후 연결
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 4,
-                            vertical: 8,
+                      return _reservationCard(
+                        reservation: reservation,
+                        // 확정 예약이 있으면 나머지는 선택받지 못한 예약(회색)
+                        dimmed: fixedReservation != null,
+                        buttons: [
+                          _cardButton(
+                            '테이블 바꾸기',
+                            reservation.isFixed == true
+                                ? null
+                                : () => _moveReservation(
+                                    context,
+                                    _table!,
+                                    reservation,
+                                  ),
                           ),
-                          title: Text(
-                            '${reservation.customerName} ${reservation.reservationTime == null ? '' : DateFormat('HH:mm').format(reservation.reservationTime!)}',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          _cardButton(
+                            '예약 수락하기',
+                            // 이미 확정된 예약이 있으면 서버가 거부(409)하므로 막는다.
+                            fixedReservation != null
+                                ? null
+                                : () => _fixReservation(
+                                    context,
+                                    _table!,
+                                    reservation,
+                                  ),
+                            primary: true,
                           ),
-                          subtitle: Text(
-                            '${reservation.customerPhone}\n${formatPrice(reservation.bidPrice!)}',
-                          ),
-                          // subtitle: Text(
-                          //   '${purchaseText} : ${formatPrice(resTotalPrice)}',
-                          // ),
-                          isThreeLine: true,
-                          trailing: Wrap(
-                            spacing: 4,
-                            children: [
-                              IconButton(
-                                tooltip: '입장',
-                                onPressed: () => _fixReservation(
-                                  context,
-                                  _table!,
-                                  reservation,
-                                ),
-                                icon: const Icon(
-                                  Icons.check_circle,
-                                  color: Colors.green,
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: '테이블 이동',
-                                // 확정된 예약은 서버에서도 이동 불가(409)
-                                onPressed: reservation.isFixed == true
-                                    ? null
-                                    : () => _moveReservation(
-                                        context,
-                                        _table!,
-                                        reservation,
-                                      ),
-                                icon: const Icon(Icons.swap_horiz_rounded),
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
-                            ],
-                          ),
-                        ),
+                        ],
                       );
                     },
                   ),
