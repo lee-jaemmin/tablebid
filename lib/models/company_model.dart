@@ -9,6 +9,8 @@ class CompanyModel {
   final DateTime updatedAt;
   final String? floorImagePath;
   final String? instaUrl;
+  // 입찰 운영 요일(1=월 … 7=일, DateTime.weekday와 같음). 빈 리스트면 매일 정가제.
+  final List<int> bidDays;
 
   CompanyModel({
     required this.id,
@@ -21,7 +23,10 @@ class CompanyModel {
     required this.updatedAt,
     this.floorImagePath,
     this.instaUrl,
+    this.bidDays = defaultBidDays,
   });
+
+  static const List<int> defaultBidDays = [1, 2, 3, 4, 5, 6, 7];
 
   factory CompanyModel.fromJson(Map<String, dynamic> json) {
     return CompanyModel(
@@ -37,6 +42,9 @@ class CompanyModel {
       updatedAt: DateTime.parse(json['updated_at']),
       floorImagePath: json['floor_image_path'],
       instaUrl: json['insta'],
+      bidDays: json['bid_days'] == null
+          ? defaultBidDays
+          : List<int>.from(json['bid_days']),
     );
   }
 }

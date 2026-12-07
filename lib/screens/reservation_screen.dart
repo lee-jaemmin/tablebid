@@ -3,6 +3,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:tablebid/customer/section_chip.dart';
 import 'package:tablebid/methods/natural_sort.dart';
+import 'package:tablebid/models/company_model.dart';
 import 'package:tablebid/models/table_model.dart';
 import 'package:tablebid/models/web_socket_event.dart';
 import 'package:tablebid/services/company_api.dart';
@@ -30,12 +31,18 @@ class _ReservationScreenState extends State<ReservationScreen> {
   bool isLoading = true;
   bool _hasLoadError = false;
   bool _isEditingMode = false;
+  // 입찰 운영 요일(1=월 … 7=일). 서버 companies.bid_days 값.
+  Set<int> _bidWeekdays = CompanyModel.defaultBidDays.toSet();
+  bool _bidDaysLoaded = false;
+
+  static const _weekdayLabels = ['월', '화', '수', '목', '금', '토', '일'];
 
   @override
   void initState() {
     super.initState();
     _subscribeToWebSocket();
     _loadTables(widget.companyId); // 여기서 실행 시 widgetbinding필요 x
+    _loadBidDays();
   }
 
   Future<void> _loadTables(
@@ -65,6 +72,19 @@ class _ReservationScreenState extends State<ReservationScreen> {
           behavior: SnackBarBehavior.floating,
         ),
       );
+    }
+  }
+
+  Future<void> _loadBidDays() async {
+    try {
+      final company = await CompanyApi().getCompany(widget.companyId);
+      if (!mounted) return;
+      setState(() {
+        _bidWeekdays = company.bidDays.toSet();
+        _bidDaysLoaded = true;
+      });
+    } catch (e) {
+      print('입찰 운영 요일 불러오기 실패: $e');
     }
   }
 
@@ -145,9 +165,7 @@ class _ReservationScreenState extends State<ReservationScreen> {
       if (!mounted) return;
       print('>>>>>>>>>>>>>> 전체 수락 실패: $e');
       navigator.pop();
-      messenger.showSnackBar(
-        SnackBar(content: Text('전체 수락 실패: $e')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text('전체 수락 실패: $e')));
     }
   }
 
@@ -184,12 +202,17 @@ class _ReservationScreenState extends State<ReservationScreen> {
               : Duration.zero,
         );
     DateTime selectedDateTime = initialDateTime;
+    // 요일을 못 불러온 상태로 저장하면 기본값으로 덮어쓰므로, 불러온 뒤에만 요일을 보여준다.
+    if (!_bidDaysLoaded) await _loadBidDays();
+    if (!mounted) return;
+    final showWeekdays = _bidDaysLoaded;
+    final selectedWeekdays = {..._bidWeekdays};
     final confirmedDateTime = await showCupertinoModalPopup<DateTime>(
       context: context,
-      barrierDismissible: false,
       builder: (BuildContext context) {
+        final primary = Theme.of(context).colorScheme.primary;
         return Container(
-          height: 450,
+          height: 560,
           child: Material(
             borderRadius: BorderRadius.circular(50),
             color: CupertinoColors.systemBackground.resolveFrom(context),
@@ -200,13 +223,59 @@ class _ReservationScreenState extends State<ReservationScreen> {
                   Padding(
                     padding: const EdgeInsets.all(16.0),
                     child: Text(
-                      '테이블 마감 시간 일괄 설정',
+                      '테이블 경매 설정',
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
+                  if (showWeekdays)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: StatefulBuilder(
+                        builder: (context, setSheetState) => Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              '입찰 운영 요일',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                for (var day = 1; day <= 7; day++) ...[
+                                  if (day > 1) const SizedBox(width: 6),
+                                  Expanded(
+                                    child: _weekdayButton(
+                                      label: _weekdayLabels[day - 1],
+                                      selected: selectedWeekdays.contains(day),
+                                      primary: primary,
+                                      onTap: () => setSheetState(() {
+                                        if (!selectedWeekdays.remove(day)) {
+                                          selectedWeekdays.add(day);
+                                        }
+                                      }),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              '선택하지 않은 날은 정가제 운영으로 손님들께 공지됩니다.',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Colors.grey.shade600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   Expanded(
                     child: CupertinoDatePicker(
                       mode: CupertinoDatePickerMode.dateAndTime,
@@ -253,6 +322,27 @@ class _ReservationScreenState extends State<ReservationScreen> {
         barrierDismissible: false,
         builder: (context) => const Center(child: CupertinoActivityIndicator()),
       );
+      // 입찰 운영 요일: 바뀐 경우에만 저장. 실패해도 마감 시간 설정은 그대로 진행한다.
+      var bidDaysFailed = false;
+      var bidDaysSaved = false;
+      if (showWeekdays &&
+          (selectedWeekdays.length != _bidWeekdays.length ||
+              !selectedWeekdays.containsAll(_bidWeekdays))) {
+        try {
+          final company = await CompanyApi().updateBidDays(
+            widget.companyId,
+            selectedWeekdays.toList()..sort(),
+          );
+          if (mounted) {
+            setState(() => _bidWeekdays = company.bidDays.toSet());
+          }
+          bidDaysSaved = true;
+        } catch (e) {
+          print('입찰 운영 요일 저장 실패: $e');
+          bidDaysFailed = true;
+        }
+        if (!mounted) return;
+      }
       // 타이머 db로 보내기
       try {
         await CompanyApi().setTablesBidEndAt(
@@ -265,7 +355,11 @@ class _ReservationScreenState extends State<ReservationScreen> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text("경매 마감 시간 일괄 설정 완료"),
+            content: Text(
+              bidDaysFailed
+                  ? '마감 시간은 저장됐지만 입찰 운영 요일 저장에 실패했습니다.'
+                  : "경매 설정이 저장되었습니다.",
+            ),
             duration: Duration(seconds: 2),
             behavior: SnackBarBehavior.floating,
           ),
@@ -273,15 +367,60 @@ class _ReservationScreenState extends State<ReservationScreen> {
       } catch (e) {
         Navigator.pop(context);
         if (!mounted) return;
-        if (e.toString().contains("Table already reserved")) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('경매 진행 중인 테이블이 있어 경매 마감 시간 일괄 설정에 실패하였습니다.'),
-            ),
-          );
+        // 요일 저장은 마감 시간과 별개라 되돌리지 않는다. 무엇이 저장됐는지 그대로 알린다.
+        final tableReserved = e.toString().contains("Table already reserved");
+        final String? message;
+        if (bidDaysSaved) {
+          message = tableReserved
+              ? '입찰 운영 요일은 저장됐지만, 경매 진행 중인 테이블이 있어 마감 시간은 바꾸지 못했습니다.'
+              : '입찰 운영 요일은 저장됐지만, 마감 시간은 바꾸지 못했습니다.';
+        } else if (bidDaysFailed) {
+          message = tableReserved
+              ? '입찰 운영 요일 저장에 실패했고, 경매 진행 중인 테이블이 있어 마감 시간도 바꾸지 못했습니다.'
+              : '입찰 운영 요일과 마감 시간을 저장하지 못했습니다.';
+        } else {
+          message = tableReserved
+              ? '경매 진행 중인 테이블이 있어 경매 마감 시간 일괄 설정에 실패하였습니다.'
+              : null;
+        }
+        if (message != null) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(message)));
         }
       }
     }
+  }
+
+  Widget _weekdayButton({
+    required String label,
+    required bool selected,
+    required Color primary,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: selected ? primary : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(color: selected ? primary : Colors.grey.shade300),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: SizedBox(
+          height: 40,
+          child: Center(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: selected ? Colors.white : Colors.black,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -333,7 +472,7 @@ class _ReservationScreenState extends State<ReservationScreen> {
           actions: [
             if (!_isEditingMode)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2.0),
+                padding: const EdgeInsets.symmetric(horizontal: 0.0),
                 child: IconButton(
                   onPressed: () => allowAllBids(),
                   icon: const Icon(Icons.check),
@@ -349,7 +488,7 @@ class _ReservationScreenState extends State<ReservationScreen> {
                   )
                 : SizedBox.shrink(),
             Padding(
-              padding: EdgeInsets.all(8),
+              padding: EdgeInsets.only(top: 8, bottom: 8, right: 8, left: 2),
               child: !_isEditingMode
                   ? IconButton(
                       onPressed: () => setState(() {

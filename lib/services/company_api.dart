@@ -229,4 +229,27 @@ class CompanyApi {
       'Failed to upload insta: ${response.statusCode} ${response.body}',
     );
   }
+
+  // 입찰 운영 요일 저장. 회사 정보 공용 업데이트(upload-insta)에 bid_days만 보낸다.
+  Future<CompanyModel> updateBidDays(
+    String companyId,
+    List<int> bidDays,
+  ) async {
+    final url = Uri.parse(
+      '${ApiClient.baseUrl}/companies/$companyId/upload-insta',
+    );
+    final response = await http.patch(
+      url,
+      body: jsonEncode({'bid_days': bidDays}),
+      headers: await firebaseAuthHeaders(),
+    );
+
+    if (response.statusCode == 200) {
+      final Map<String, dynamic> data = jsonDecode(response.body);
+      return CompanyModel.fromJson(data);
+    }
+    throw Exception(
+      'Failed to update bid days: ${response.statusCode} ${response.body}',
+    );
+  }
 }

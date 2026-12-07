@@ -31,7 +31,6 @@ class _NotificationHistoryScreenState extends State<NotificationHistoryScreen> {
 
     final selectedRange = await showCupertinoModalPopup<List<DateTime>>(
       context: context,
-      barrierDismissible: false,
       builder: (popupContext) => StatefulBuilder(
         builder: (context, setPopupState) => Container(
           height: 450,

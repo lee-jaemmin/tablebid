@@ -5,6 +5,7 @@ import 'package:tablebid/models/table_model.dart';
 import 'package:tablebid/services/reservation_api.dart';
 import 'package:tablebid/widgets/phonenumber_formatter.dart';
 import 'package:tablebid/widgets/price_formatter.dart';
+import 'package:tablebid/widgets/confirm_picker_sheet.dart';
 import 'package:intl/intl.dart';
 
 class ReservationModifyAlert extends StatefulWidget {
@@ -92,32 +93,26 @@ class _ReservationAlertState extends State<ReservationModifyAlert> {
     DateTime tempDateTime = _selectedDateTime;
     FocusScope.of(context).unfocus();
 
-    await showCupertinoModalPopup<void>(
+    final confirmed = await showConfirmPickerSheet<DateTime>(
       context: context,
-      builder: (BuildContext context) {
-        return Container(
-          height: 300,
-          color: CupertinoColors.systemBackground.resolveFrom(context),
-          child: SafeArea(
-            top: false,
-            child: CupertinoDatePicker(
-              mode: CupertinoDatePickerMode.time,
-              initialDateTime: tempDateTime,
-              use24hFormat: true,
-              minuteInterval: 5,
-              onDateTimeChanged: (DateTime newDateTime) {
-                setState(() {
-                  tempDateTime = newDateTime;
-                  _selectedDateTime = tempDateTime;
-                  _timeController.text =
-                      "${newDateTime.hour.toString().padLeft(2, '0')}:${newDateTime.minute.toString().padLeft(2, '0')}";
-                });
-              },
-            ),
-          ),
-        );
-      },
+      title: '도착 시간',
+      picker: CupertinoDatePicker(
+        mode: CupertinoDatePickerMode.time,
+        initialDateTime: tempDateTime,
+        use24hFormat: true,
+        minuteInterval: 5,
+        onDateTimeChanged: (DateTime newDateTime) {
+          tempDateTime = newDateTime;
+        },
+      ),
+      onConfirm: () => tempDateTime,
     );
+    if (confirmed == null || !mounted) return;
+    setState(() {
+      _selectedDateTime = confirmed;
+      _timeController.text =
+          "${confirmed.hour.toString().padLeft(2, '0')}:${confirmed.minute.toString().padLeft(2, '0')}";
+    });
   }
 
   Future<void> updateReservationData({

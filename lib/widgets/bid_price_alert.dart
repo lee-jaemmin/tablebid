@@ -84,7 +84,6 @@ class _BidPriceAlertState extends State<BidPriceAlert> {
 
     final confirmedDateTime = await showCupertinoModalPopup<DateTime>(
       context: context,
-      barrierDismissible: false,
       builder: (BuildContext context) {
         return Container(
           height: 450,
