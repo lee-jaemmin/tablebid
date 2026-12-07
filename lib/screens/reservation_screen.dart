@@ -238,7 +238,7 @@ class _ReservationScreenState extends State<ReservationScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              '입찰 운영 요일',
+                              '매장 운영 요일',
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
@@ -265,13 +265,6 @@ class _ReservationScreenState extends State<ReservationScreen> {
                               ],
                             ),
                             const SizedBox(height: 8),
-                            Text(
-                              '선택하지 않은 날은 정가제 운영으로 손님들께 공지됩니다.',
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: Colors.grey.shade600,
-                              ),
-                            ),
                           ],
                         ),
                       ),
