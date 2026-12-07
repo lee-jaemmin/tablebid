@@ -197,19 +197,16 @@ class _PurchaseScreenState extends State<PurchaseScreen> {
     final selectedMixers = await showModalBottomSheet<List<ItemModel>>(
       context: context,
       isScrollControlled: true,
-      isDismissible: false,
       enableDrag: false,
       backgroundColor: Theme.of(context).dialogTheme.backgroundColor,
-      builder: (context) => PopScope(
-        canPop: false,
-        child: MixerSelectionBottomSheet(
-          mixers: _items
-              .where((item) =>
-                  item.isActive &&
-                  item.itemPrice == 0 &&
-                  mixerCategoryIds.contains(item.categoryId))
-              .toList(),
-        ),
+      // 바깥 영역을 누르면 null(취소) → 믹서를 추가하지 않는다.
+      builder: (context) => MixerSelectionBottomSheet(
+        mixers: _items
+            .where((item) =>
+                item.isActive &&
+                item.itemPrice == 0 &&
+                mixerCategoryIds.contains(item.categoryId))
+            .toList(),
       ),
     );
     if (!mounted || selectedMixers == null) return;

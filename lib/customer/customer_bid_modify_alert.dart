@@ -7,6 +7,7 @@ import 'package:tablebid/models/customer_table_model.dart';
 import 'package:tablebid/services/reservation_api.dart';
 import 'package:tablebid/services/user_api.dart';
 import 'package:tablebid/widgets/phonenumber_formatter.dart';
+import 'package:tablebid/widgets/confirm_picker_sheet.dart';
 import 'package:tablebid/widgets/price_formatter.dart';
 
 class CustomerBidModifyAlert extends StatefulWidget {
@@ -124,30 +125,26 @@ class _CustomerBidModifyAlertState extends State<CustomerBidModifyAlert> {
     if(_isFixed) return;
     var temporaryDateTime = _selectedDateTime;
     FocusScope.of(context).unfocus();
-    await showCupertinoModalPopup<void>(
+    final confirmed = await showConfirmPickerSheet<DateTime>(
       context: context,
-      builder: (context) => Container(
-        height: 300,
-        color: CupertinoColors.systemBackground.resolveFrom(context),
-        child: SafeArea(
-          top: false,
-          child: CupertinoDatePicker(
-            mode: CupertinoDatePickerMode.time,
-            initialDateTime: temporaryDateTime,
-            use24hFormat: true,
-            minuteInterval: 5,
-            onDateTimeChanged: (newDateTime) {
-              temporaryDateTime = newDateTime;
-              setState(() {
-                _selectedDateTime = newDateTime;
-                _timeController.text =
-                    '${newDateTime.hour.toString().padLeft(2, '0')}:${newDateTime.minute.toString().padLeft(2, '0')}';
-              });
-            },
-          ),
-        ),
+      title: '도착 시간',
+      picker: CupertinoDatePicker(
+        mode: CupertinoDatePickerMode.time,
+        initialDateTime: temporaryDateTime,
+        use24hFormat: true,
+        minuteInterval: 5,
+        onDateTimeChanged: (newDateTime) {
+          temporaryDateTime = newDateTime;
+        },
       ),
+      onConfirm: () => temporaryDateTime,
     );
+    if (confirmed == null || !mounted) return;
+    setState(() {
+      _selectedDateTime = confirmed;
+      _timeController.text =
+          '${confirmed.hour.toString().padLeft(2, '0')}:${confirmed.minute.toString().padLeft(2, '0')}';
+    });
   }
 
   Future<void> _submit() async {

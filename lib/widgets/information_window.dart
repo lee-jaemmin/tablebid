@@ -6,6 +6,7 @@ import 'package:tablebid/models/table_model.dart';
 import 'package:tablebid/services/history_api.dart';
 import 'package:tablebid/services/table_api.dart';
 import 'package:tablebid/widgets/phonenumber_formatter.dart';
+import 'package:tablebid/widgets/confirm_picker_sheet.dart';
 import 'package:tablebid/widgets/price_formatter.dart';
 
 class InformationWindow extends StatefulWidget {
@@ -290,30 +291,25 @@ class _InformationWindowState extends State<InformationWindow> {
     // 00:00 시작
     Duration selectedDuration = Duration.zero;
 
-    // await => 빈 공간을 터치해 팝업을 닫을 때까지 기다림
-    await showCupertinoModalPopup<void>(
+    // '확인'을 누를 때만 값이 돌아오고, 취소·바깥 터치는 null
+    final confirmedDuration = await showConfirmPickerSheet<Duration>(
       context: context,
-      builder: (BuildContext context) {
-        return Container(
-          height: 300, // 상단바가 빠졌으니 높이를 살짝 줄임
-          color: CupertinoColors.systemBackground.resolveFrom(context),
-          child: SafeArea(
-            top: false,
-            child: CupertinoTimerPicker(
-              mode: CupertinoTimerPickerMode.hm, // mm:ss
-              minuteInterval: 5,
-              initialTimerDuration: Duration.zero, // 00:00 세팅
-              onTimerDurationChanged: (Duration newDuration) {
-                // 룰렛을 굴릴 때마다 변수에 저장만
-                selectedDuration = newDuration;
-              },
-            ),
-          ),
-        );
-      },
+      title: '타이머 설정',
+      picker: CupertinoTimerPicker(
+        mode: CupertinoTimerPickerMode.hm, // mm:ss
+        minuteInterval: 5,
+        initialTimerDuration: Duration.zero, // 00:00 세팅
+        onTimerDurationChanged: (Duration newDuration) {
+          // 룰렛을 굴릴 때마다 변수에 저장만
+          selectedDuration = newDuration;
+        },
+      ),
+      onConfirm: () => selectedDuration,
     );
+    if (!mounted || confirmedDuration == null) return;
+    selectedDuration = confirmedDuration;
 
-    // 팝업이 닫히면 서버로 전송
+    // 확인을 누르면 서버로 전송
     if (selectedDuration.inSeconds > 0) {
       final messenger = ScaffoldMessenger.of(context);
       final navigator = Navigator.of(context);

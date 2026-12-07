@@ -32,7 +32,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
     final selectedRange = await showCupertinoModalPopup<List<DateTime>>(
       context: context,
-      barrierDismissible: false,
       builder: (popupContext) => StatefulBuilder(
         builder: (context, setPopupState) => Container(
           height: MediaQuery.sizeOf(context).height*.7,
