@@ -46,7 +46,9 @@ class HistoryApi {
     );
   }
 
-  Future<TableHistoryModel> tableOutAndCreateHistory({
+  // 입장 후 20분 이내 아웃은 서버가 히스토리를 만들지 않고
+  // {"message": "Table out succeeded without history"}만 돌려준다 → null.
+  Future<TableHistoryModel?> tableOutAndCreateHistory({
     required String tableId,
   }) async {
     final url = Uri.parse('${ApiClient.baseUrl}/tables/$tableId/out');
@@ -55,6 +57,7 @@ class HistoryApi {
 
     if (response.statusCode == 200 || response.statusCode == 201) {
       final Map<String, dynamic> data = jsonDecode(response.body);
+      if (data['id'] == null) return null;
       return TableHistoryModel.fromJson(data);
     }
     throw Exception(

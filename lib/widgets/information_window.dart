@@ -182,10 +182,24 @@ class _InformationWindowState extends State<InformationWindow> {
       builder: (context) => Center(child: CupertinoActivityIndicator()),
       barrierDismissible: false,
     );
-    await HistoryApi().tableOutAndCreateHistory(tableId: widget.table.id);
+    try {
+      await HistoryApi().tableOutAndCreateHistory(tableId: widget.table.id);
+    } catch (e) {
+      print('❌ 테이블 아웃 실패: $e');
+      if (!mounted) return;
+      Navigator.pop(context); // 로딩창 닫기
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('테이블 아웃 중 오류가 발생했습니다.'),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
     if (!mounted) return;
-    Navigator.pop(context);
-    Navigator.pop(context);
+    Navigator.pop(context); // 로딩창 닫기
+    Navigator.pop(context); // 정보창 닫기
   }
 
   Future<void> _openPurchaseScreen() async {
