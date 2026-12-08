@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:tablebid/customer/section_chip.dart';
 import 'package:tablebid/methods/natural_sort.dart';
 import 'package:tablebid/models/company_model.dart';
@@ -170,37 +171,15 @@ class _ReservationScreenState extends State<ReservationScreen> {
   }
 
   Future<void> _showCupertinoTimerPicker(BuildContext context) async {
-    final now = DateTime.now();
-    final threshold = now.add(const Duration(minutes: 1));
-    final minimumDateTime =
-        DateTime(
-          threshold.year,
-          threshold.month,
-          threshold.day,
-          threshold.hour,
-          threshold.minute,
-        ).add(
-          threshold.second > 0 ||
-                  threshold.millisecond > 0 ||
-                  threshold.microsecond > 0
-              ? const Duration(minutes: 1)
-              : Duration.zero,
-        );
-    final initialThreshold = now.add(const Duration(hours: 1));
-    final initialDateTime =
-        DateTime(
-          initialThreshold.year,
-          initialThreshold.month,
-          initialThreshold.day,
-          initialThreshold.hour,
-          initialThreshold.minute,
-        ).add(
-          initialThreshold.second > 0 ||
-                  initialThreshold.millisecond > 0 ||
-                  initialThreshold.microsecond > 0
-              ? const Duration(minutes: 1)
-              : Duration.zero,
-        );
+    // 날짜 없이 시각만 고른다(매일 같은 시각에 마감). 초기값은 지금 + 1시간(정각 분).
+    final initialThreshold = DateTime.now().add(const Duration(hours: 1));
+    final initialDateTime = DateTime(
+      initialThreshold.year,
+      initialThreshold.month,
+      initialThreshold.day,
+      initialThreshold.hour,
+      initialThreshold.minute,
+    );
     DateTime selectedDateTime = initialDateTime;
     // 요일을 못 불러온 상태로 저장하면 기본값으로 덮어쓰므로, 불러온 뒤에만 요일을 보여준다.
     if (!_bidDaysLoaded) await _loadBidDays();
@@ -278,9 +257,8 @@ class _ReservationScreenState extends State<ReservationScreen> {
                     ),
                   Expanded(
                     child: CupertinoDatePicker(
-                      mode: CupertinoDatePickerMode.dateAndTime,
+                      mode: CupertinoDatePickerMode.time,
                       initialDateTime: initialDateTime,
-                      minimumDate: minimumDateTime,
                       onDateTimeChanged: (DateTime newDateTime) {
                         selectedDateTime = newDateTime;
                       },
@@ -316,7 +294,18 @@ class _ReservationScreenState extends State<ReservationScreen> {
     );
 
     if (confirmedDateTime != null) {
-      selectedDateTime = confirmedDateTime;
+      // 고른 시각의 가장 가까운 미래 시점(오늘 지났으면 내일)으로 보낸다.
+      final now = DateTime.now();
+      selectedDateTime = DateTime(
+        now.year,
+        now.month,
+        now.day,
+        confirmedDateTime.hour,
+        confirmedDateTime.minute,
+      );
+      if (!selectedDateTime.isAfter(now)) {
+        selectedDateTime = selectedDateTime.add(const Duration(days: 1));
+      }
       showDialog(
         context: context,
         barrierDismissible: false,
@@ -358,7 +347,7 @@ class _ReservationScreenState extends State<ReservationScreen> {
             content: Text(
               bidDaysFailed
                   ? '마감 시간은 저장됐지만 예약 운영 요일 저장에 실패했습니다.'
-                  : "예약 설정이 저장되었습니다.",
+                  : '매일 ${DateFormat('HH:mm').format(selectedDateTime)}시에 경매가 마감됩니다.',
             ),
             duration: Duration(seconds: 2),
             behavior: SnackBarBehavior.floating,
@@ -466,9 +455,7 @@ class _ReservationScreenState extends State<ReservationScreen> {
       child: Scaffold(
         appBar: AppBar(
           centerTitle: true,
-          title: !_isEditingMode
-              ? const Text('예약 관리')
-              : const Text('예약 설정 변경'),
+          title: !_isEditingMode ? const Text('예약 관리') : const Text('예약 설정 변경'),
           actions: [
             if (!_isEditingMode)
               Padding(
