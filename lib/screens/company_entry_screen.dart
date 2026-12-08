@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -7,8 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart' as kakao;
 import 'package:tablebid/route/route_names.dart';
 import 'package:tablebid/screens/address_screen.dart';
-import 'package:tablebid/screens/home_screen.dart';
-import 'package:tablebid/screens/login_screen.dart';
 import 'package:tablebid/services/address_api.dart';
 import 'package:tablebid/services/company_api.dart';
 import 'package:tablebid/services/user_api.dart';
@@ -55,14 +52,7 @@ class _CompanyEntryScreenState extends State<CompanyEntryScreen> {
       if (!mounted) return;
       navigator.pop();
 
-      if (kIsWeb) {
-        context.goNamed(rootRouteName);
-      } else {
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (context) => HomeScreen()),
-          (route) => false,
-        );
-      }
+      context.goNamed('workerHome'); // 직원 홈(/worker)으로 스택 전체 교체
     } catch (e) {
       print('>>>>매장 입장 중 오류 발생: $e');
       navigator.pop();
@@ -123,10 +113,7 @@ class _CompanyEntryScreenState extends State<CompanyEntryScreen> {
                     print(">>>>>>>>>>>입력된 코드: ${_inviteCodeController.text}");
                   },
 
-                  child: const Text(
-                    "입장하기",
-                    
-                  ),
+                  child: const Text("입장하기"),
                 ),
               ),
             ],
@@ -170,14 +157,7 @@ class _CompanyEntryScreenState extends State<CompanyEntryScreen> {
       navigator.pop(); // 로딩창 닫기
 
       // 홈 화면으로 이동
-      if (kIsWeb) {
-        context.goNamed(rootRouteName);
-      } else {
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (context) => HomeScreen()),
-          (route) => false,
-        );
-      }
+      context.goNamed('workerHome'); // 직원 홈(/worker)으로 스택 전체 교체
     } catch (e) {
       navigator.pop();
       messenger.showSnackBar(SnackBar(content: Text('매장 생성 중 오류 발생.')));
@@ -310,11 +290,7 @@ class _CompanyEntryScreenState extends State<CompanyEntryScreen> {
     if (!mounted) return;
 
     // 2. 로그인 화면으로 이동하며 기존 히스토리를 모두 제거 (뒤로 가기 방지)
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (context) => const LoginScreen()),
-      (route) => false,
-    );
+    context.goNamed(customerSignUpRouteName); // 로그인 화면(/signup)으로 스택 전체 교체
   }
 
   /// [Func] 회원 탈퇴 함수
@@ -345,7 +321,7 @@ class _CompanyEntryScreenState extends State<CompanyEntryScreen> {
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
                         backgroundColor: Colors.red,
-                        side: BorderSide(color: Colors.red)
+                        side: BorderSide(color: Colors.red),
                       ),
                       onPressed: () => Navigator.pop(context, true),
                       child: const Text(
@@ -410,11 +386,7 @@ class _CompanyEntryScreenState extends State<CompanyEntryScreen> {
 
         await FirebaseAuth.instance.signOut();
 
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (context) => const LoginScreen()),
-          (route) => false,
-        );
+        context.goNamed(customerSignUpRouteName); // 로그인 화면(/signup)으로 스택 전체 교체
       } else {
         ScaffoldMessenger.of(
           context,

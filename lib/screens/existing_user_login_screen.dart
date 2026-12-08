@@ -11,7 +11,6 @@ import 'package:tablebid/screens/password_reset_screen.dart';
 import 'package:tablebid/screens/user_type_selection_screen.dart';
 import 'package:tablebid/services/user_api.dart';
 import 'package:tablebid/widgets/auth_textfield.dart';
-import 'home_screen.dart';
 import 'package:flutter/cupertino.dart';
 
 class ExistingUserLogin extends StatefulWidget {
@@ -116,14 +115,7 @@ class _ExistingUserLoginState extends State<ExistingUserLogin> {
         context.goNamed(customerHomeRouteName);
       } else {
         if (hasCompany) {
-          if (kIsWeb) {
-            context.goNamed('workerHome');
-          } else {
-            Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(builder: (context) => HomeScreen()),
-              (context) => false,
-            );
-          }
+          context.goNamed('workerHome'); // 직원 홈(/worker)으로 스택 전체 교체
         } else {
           Navigator.of(context).pushAndRemoveUntil(
             MaterialPageRoute(

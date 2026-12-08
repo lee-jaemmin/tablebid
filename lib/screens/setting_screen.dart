@@ -4,7 +4,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart' as kakao;
 import 'package:tablebid/models/user_model.dart';
-import 'package:tablebid/screens/login_screen.dart';
+import 'package:go_router/go_router.dart';
+import 'package:tablebid/route/route_names.dart';
 import 'package:tablebid/screens/staff_management_screen.dart';
 import 'package:tablebid/services/user_api.dart';
 import 'package:tablebid/services/websocket_service.dart';
@@ -211,10 +212,7 @@ class _SettingScreenState extends State<SettingScreen> {
       await FirebaseAuth.instance.signOut();
 
       if (context.mounted) {
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (context) => const LoginScreen()),
-          (route) => false, // 모든 이전 라우트를 제거 (false 반환)
-        );
+        context.goNamed(customerSignUpRouteName); // 로그인 화면(/signup)으로 스택 전체 교체
       }
     } catch (e) {
       print("로그아웃 오류: $e");
@@ -265,11 +263,7 @@ class _SettingScreenState extends State<SettingScreen> {
         context,
       ).showSnackBar(const SnackBar(content: Text('회원 탈퇴가 완료되었습니다.')));
 
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (context) => const LoginScreen()),
-        (route) => false,
-      );
+      context.goNamed(customerSignUpRouteName); // 로그인 화면(/signup)으로 스택 전체 교체
     } on FirebaseAuthException catch (e) {
       if (!context.mounted) return;
 
@@ -284,11 +278,7 @@ class _SettingScreenState extends State<SettingScreen> {
 
         await FirebaseAuth.instance.signOut();
 
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (context) => const LoginScreen()),
-          (route) => false,
-        );
+        context.goNamed(customerSignUpRouteName); // 로그인 화면(/signup)으로 스택 전체 교체
       } else {
         ScaffoldMessenger.of(
           context,
@@ -344,9 +334,7 @@ class _SettingScreenState extends State<SettingScreen> {
                     Expanded(
                       child: ElevatedButton(
                         onPressed: () => Navigator.pop(dialogContext),
-                        child: const Text(
-                          '취소',
-                        ),
+                        child: const Text('취소'),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -363,9 +351,7 @@ class _SettingScreenState extends State<SettingScreen> {
                             ),
                           );
                         },
-                        child: const Text(
-                          '확인',
-                        ),
+                        child: const Text('확인'),
                       ),
                     ),
                   ],
@@ -402,22 +388,21 @@ class _SettingScreenState extends State<SettingScreen> {
               Expanded(
                 child: ElevatedButton(
                   onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text(
-                    '취소',
-                  ),
+                  child: const Text('취소'),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(backgroundColor: Colors.red, side: BorderSide(color: Colors.red)),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: Colors.red,
+                    side: BorderSide(color: Colors.red),
+                  ),
                   onPressed: () {
                     Navigator.pop(dialogContext);
                     _withdrawMembership(context);
                   },
-                  child: const Text(
-                    '탈퇴하기',
-                  ),
+                  child: const Text('탈퇴하기'),
                 ),
               ),
             ],

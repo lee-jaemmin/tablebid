@@ -15,7 +15,6 @@ import 'package:tablebid/screens/user_type_selection_screen.dart';
 import 'package:tablebid/services/user_api.dart';
 import 'package:tablebid/services/signup_ref_store.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
-import 'package:tablebid/screens/home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -257,14 +256,7 @@ class _LoginScreenState extends State<LoginScreen> {
       } else if (user.companyId != null &&
           user.companyId != 'null' &&
           user.companyId!.trim().isNotEmpty) {
-        if (kIsWeb) {
-          context.goNamed('workerHome');
-        } else {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (context) => HomeScreen()),
-          );
-        }
+        context.goNamed('workerHome'); // 직원 홈(/worker)으로 스택 전체 교체
       } else {
         Navigator.pushReplacement(
           context,
@@ -405,14 +397,7 @@ class _LoginScreenState extends State<LoginScreen> {
         } else if (companyId != null &&
             companyId != 'null' &&
             companyId != '') {
-          if (kIsWeb) {
-            context.goNamed(rootRouteName);
-          } else {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (context) => HomeScreen()),
-            );
-          }
+          context.goNamed('workerHome'); // 직원 홈(/worker)으로 스택 전체 교체
         } else {
           Navigator.pushReplacement(
             context,
@@ -464,7 +449,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: Colors.grey[700]
+                    color: Colors.grey[700],
                   ),
                 ),
 

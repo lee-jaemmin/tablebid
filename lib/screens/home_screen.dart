@@ -11,6 +11,7 @@ import 'package:tablebid/models/company_model.dart';
 import 'package:tablebid/models/table_model.dart';
 import 'package:tablebid/models/user_model.dart';
 import 'package:tablebid/models/web_socket_event.dart';
+import 'package:tablebid/route/route_names.dart';
 import 'package:tablebid/screens/chat_room_list_screen.dart';
 import 'package:tablebid/screens/company_entry_screen.dart';
 import 'package:tablebid/screens/login_screen.dart';
@@ -49,18 +50,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _loadInitialData();
+    // initState(빌드 중)에서 바로 화면 이동·ScaffoldMessenger를 쓰면 Navigator가 잠긴다.
+    // 첫 프레임 이후에 불러온다.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadInitialData();
+    });
   }
 
   Future<void> _loadInitialData() async {
     try {
       final currentUser = FirebaseAuth.instance.currentUser;
       if (currentUser == null) {
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (context) => LoginScreen()),
-          (route) => false,
-        );
+        context.goNamed(customerSignUpRouteName); // 로그인 화면(/signup)으로 스택 전체 교체
         return;
       }
       final user = await UserApi().getUser(currentUser.uid);
@@ -93,11 +94,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } catch (e) {
       print('이니셜 d 중 오류: $e');
       if (e.toString().contains('404') && mounted) {
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (context) => LoginScreen()),
-          (route) => false,
-        );
+        context.goNamed(customerSignUpRouteName); // 로그인 화면(/signup)으로 스택 전체 교체
         return;
       }
       if (!mounted) return;
@@ -247,7 +244,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _refreshCount++;
       });
 
-      await WebsocketService.instance.connect(_company!.id, role: WebSocketRole.staff);
+      await WebsocketService.instance.connect(
+        _company!.id,
+        role: WebSocketRole.staff,
+      );
     } catch (e) {
       print('홈 새로고침 실패: $e');
       if (!mounted) return;
@@ -288,7 +288,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _refreshCount++;
       });
 
-      await WebsocketService.instance.connect(company.id, role: WebSocketRole.staff);
+      await WebsocketService.instance.connect(
+        company.id,
+        role: WebSocketRole.staff,
+      );
     } catch (e) {
       print('복귀 동기화 실패: $e');
     }
@@ -310,10 +313,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       await FirebaseAuth.instance.signOut();
 
       if (context.mounted) {
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (context) => const LoginScreen()),
-          (route) => false, // 모든 이전 라우트를 제거 (false 반환)
-        );
+        context.goNamed(customerSignUpRouteName); // 로그인 화면(/signup)으로 스택 전체 교체
       }
     } catch (e) {
       print("로그아웃 오류: $e");
