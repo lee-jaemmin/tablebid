@@ -47,7 +47,9 @@ class _ReservationMoveScreenState extends State<ReservationMoveScreen> {
   }
 
   bool _canMoveTo(TableModel table) =>
-      table.id != widget.fromTable.id && !table.isReserved;
+      table.id != widget.fromTable.id &&
+      table.bidAvailable &&
+      !table.isReserved;
 
   Future<void> _moveTo(TableModel toTable) async {
     if (_isSubmitting || !_canMoveTo(toTable)) return;
@@ -90,6 +92,9 @@ class _ReservationMoveScreenState extends State<ReservationMoveScreen> {
     }
     if (error.contains('Table already reserved')) {
       return '이동할 테이블에 이미 확정된 예약이 있습니다.';
+    }
+    if (error.contains('Table bid not available')) {
+      return '입찰이 열려 있지 않은 테이블로는 이동할 수 없습니다.';
     }
     if (error.contains('Table not found')) {
       return '이동할 테이블을 찾을 수 없습니다.';
@@ -301,7 +306,7 @@ class _ReservationMoveScreenState extends State<ReservationMoveScreen> {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),
-            // 이동 가능하면 파란색, 현재 테이블·확정 예약 테이블은 회색
+            // 이동 가능하면 파란색, 현재 테이블·확정 예약·입찰 불가 테이블은 회색
             color: canMove
                 ? const Color.fromARGB(255, 196, 210, 248)
                 : Colors.grey[300],
@@ -318,7 +323,11 @@ class _ReservationMoveScreenState extends State<ReservationMoveScreen> {
                   ),
                   if (!canMove)
                     Text(
-                      isCurrent ? '현재 테이블' : '확정 예약',
+                      isCurrent
+                          ? '현재 테이블'
+                          : table.isReserved
+                          ? '확정 예약'
+                          : '입찰 불가',
                       style: TextStyle(fontSize: 12, color: Colors.grey[600]),
                     ),
                 ],
