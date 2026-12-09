@@ -198,7 +198,7 @@ class _SignupScreenState extends State<SignupScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    "TABLE BID",
+                    "SLIP Partners",
                     style: TextStyle(
                       fontSize: 38,
                       fontWeight: FontWeight.bold,
