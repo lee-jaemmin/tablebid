@@ -48,6 +48,7 @@ class _ReservationMoveScreenState extends State<ReservationMoveScreen> {
 
   bool _canMoveTo(TableModel table) =>
       table.id != widget.fromTable.id &&
+      table.status == 'available' &&
       table.bidAvailable &&
       !table.isReserved;
 
@@ -306,7 +307,7 @@ class _ReservationMoveScreenState extends State<ReservationMoveScreen> {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),
-            // 이동 가능하면 파란색, 현재 테이블·확정 예약·입찰 불가 테이블은 회색
+            // 이동 가능하면 파란색, 현재 테이블·사용 중·확정 예약·입찰 불가 테이블은 회색
             color: canMove
                 ? const Color.fromARGB(255, 196, 210, 248)
                 : Colors.grey[300],
@@ -325,6 +326,8 @@ class _ReservationMoveScreenState extends State<ReservationMoveScreen> {
                     Text(
                       isCurrent
                           ? '현재 테이블'
+                          : table.status != 'available'
+                          ? '사용 중'
                           : table.isReserved
                           ? '확정 예약'
                           : '입찰 불가',
