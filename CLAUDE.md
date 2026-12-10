@@ -47,10 +47,10 @@ TableBid 직원 앱 (이 저장소, 변경 없음)
 
 ### 핵심 규칙
 
-- **SLIP 손님은 전화번호가 아니라 `reservations.slip_user_id`로 식별한다.** SLIP은 전화번호 인증이 없기 때문이다. 전화번호는 직원 표시용일 뿐이다.
+- **SLIP 손님은 전화번호가 아니라 `reservations.slip_user_id`로 식별한다.** SLIP에서 번호 인증은 하지만 여러 SLIP 계정이 같은 번호를 쓸 수 있고, 기존 손님(전화번호 기준)과 데이터를 섞지 않기 위해서다. SLIP 건의 전화번호는 직원 표시와 알림톡 발송에만 쓴다.
 - 입찰 규칙은 기존 손님 입찰과 같다: 한 사람당 3건, 테이블당 1건, 시작가 이상, 마감 후 불가, 도착 2시간 전부터 수정·취소 불가, 테이블 행 잠금(`with_for_update`).
 - 확정하면 같은 손님의 다른 입찰을 삭제한다. SLIP 건은 `slip_user_id`로, 기존 건은 전화번호로 찾고 서로 섞지 않는다(`crud.delete_fixed_users_reservations`).
-- **SLIP 건에는 알림톡을 보내지 않는다** (`slip_user_id`가 있으면 건너뜀). SLIP 손님 푸시는 아직 없다.
+- SLIP 건도 예약에 적힌(SLIP에서 인증된) 번호로 알림톡을 보낸다: 확정, 낙찰 밀림, 직원의 테이블 이동. SLIP 손님 푸시는 아직 없다.
 - 매일 14:00 KST 초기화는 SLIP 건도 함께 지운다. SLIP의 입찰 영업일은 서울 시각 −14시간이다.
 - 오류 문구는 브리지 `toMessage`가 SLIP의 기존 한국어 문구로 바꾼다. 서버 `detail`을 바꾸면 이 매핑도 같이 확인한다.
 
@@ -94,7 +94,8 @@ TableBid 직원 앱 (이 저장소, 변경 없음)
 /
 ## 알려진 남은 일·위험
 
-- SLIP 손님 알림(낙찰 밀림, 확정, 취소)이 없다 → SLIP `send-push`에 맞춘 `tablebid-notify` 필요.
+- SLIP 손님 푸시가 없다(알림톡만 감) → 필요하면 SLIP `send-push`에 맞춘 `tablebid-notify`.
+- 확정 시 직원 앱에 보내는 `reservation_deleted` 대상(`main.py` 예약 수정 API)은 전화번호만으로 고른다. 실제 삭제(`crud.delete_fixed_users_reservations`)는 SLIP을 `slip_user_id`로 고르므로, 같은 번호를 쓰는 다른 예약이 직원 화면에서만 사라졌다가 새로고침하면 다시 보인다. 기준을 맞춰야 한다.
 - 노쇼 처리 시 고객 카운트가 전화번호 기준으로 올라간다(SLIP 손님은 해당 없음/부정확).
 - 엔드투엔드 테스트(SLIP 미리보기 입찰 → 직원 앱 표시 → 확정 반영)는 staging에서 확인 후 운영 전환.
 - 상세 배경: `docs/SLIP_BRIDGE_PLAN.md`, 도메인: `docs/CODEX_CONTEXT.md`.
