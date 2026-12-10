@@ -27,7 +27,6 @@ class _BidPriceAlertState extends State<BidPriceAlert> {
   late TextEditingController _priceController;
   late TextEditingController _offerProductsController;
   late TextEditingController _bidEndAtController;
-  bool _isSubmitting = false;
 
   @override
   void initState() {
@@ -315,45 +314,45 @@ class _BidPriceAlertState extends State<BidPriceAlert> {
               Expanded(
                 child: OutlinedButton(
                   onPressed: () async {
-                    setState(() {
-                      _isSubmitting = true;
-                    });
+                    final messenger = ScaffoldMessenger.of(context);
+                    final navigator = Navigator.of(context);
+                    showDialog(
+                      context: context,
+                      barrierDismissible: false,
+                      builder: (context) =>
+                          const Center(child: CupertinoActivityIndicator()),
+                    );
                     try {
                       final leastBidPrice = int.parse(
                         _priceController.text
                             .replaceAll(',', '')
                             .replaceAll('원', ''),
                       );
-                      await TableApi().updateTable(
+                      final table = await TableApi().updateTable(
                         tableId: widget.table.id,
                         leastBidPrice: leastBidPrice,
                         offerProducts: _offerProductsController.text,
                       );
-                      Navigator.pop(context);
+                      widget.onTableChanged(table);
+                      navigator.pop(); // 로딩창 끄기
+                      navigator.pop(); // info 내리기
+                      messenger.showSnackBar(
+                        const SnackBar(
+                          content: Text("최소 예약 금액과 제공 품목이 변경되었습니다."),
+                          duration: Duration(seconds: 2),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
                     } catch (e) {
                       print('❌ 최소가 변경 중 에러 발생: $e');
-                      Navigator.pop(context);
-                      if (!mounted) return;
-                      ScaffoldMessenger.of(
-                        context,
-                      ).showSnackBar(SnackBar(content: Text('최소가 변경 중 에러 발생')));
-                    } finally {
-                      if (mounted) {
-                        setState(() {
-                          _isSubmitting = false;
-                        });
-                      }
+                      navigator.pop(); // 로딩창 끄기
+                      navigator.pop(); // info 내리기
+                      messenger.showSnackBar(
+                        const SnackBar(content: Text('최소가 변경 중 에러 발생')),
+                      );
                     }
                   },
-                  child: _isSubmitting
-                      ? SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CupertinoActivityIndicator(
-                            color: Colors.black,
-                          ),
-                        )
-                      : const Text('등록'),
+                  child: const Text('등록'),
                 ),
               ),
             ],
