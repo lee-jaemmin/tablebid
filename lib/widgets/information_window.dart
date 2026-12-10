@@ -204,9 +204,9 @@ class _InformationWindowState extends State<InformationWindow> {
 
   Future<void> _openPurchaseScreen() async {
     if (widget.table.fromBid) {
+      // 바깥을 누르면 null로 닫히고 아래에서 아무것도 하지 않는다(취소).
       final release = await showDialog<bool>(
         context: context,
-        barrierDismissible: false,
         builder: (dialogContext) => AlertDialog(
           content: const Text(
             '해당 테이블은 예약을 통해 입장한 테이블로 가격이 고정되어있습니다. 가격 유지를 해제하고 추가 구매를 받으시겠습니까?',
@@ -228,7 +228,7 @@ class _InformationWindowState extends State<InformationWindow> {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: ElevatedButton(
+                  child: OutlinedButton(
                     onPressed: () => Navigator.pop(dialogContext, false),
                     child: const Text('가격 유지'),
                   ),

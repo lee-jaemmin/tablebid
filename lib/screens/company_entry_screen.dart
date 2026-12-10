@@ -305,7 +305,7 @@ class _CompanyEntryScreenState extends State<CompanyEntryScreen> {
           builder: (context) => AlertDialog(
             title: const Text("회원 탈퇴"),
             content: const Text(
-              "정말로 TABLEBID를 떠나시겠습니까?\n모든 데이터가 즉시 삭제되며 복구할 수 없습니다.",
+              "정말로 SLIP Partners를 떠나시겠습니까?\n모든 데이터가 즉시 삭제되며 복구할 수 없습니다.",
             ),
             actions: [
               Row(
@@ -441,7 +441,7 @@ class _CompanyEntryScreenState extends State<CompanyEntryScreen> {
             children: [
               const SizedBox(height: 20),
               const Text(
-                "반갑습니다!\nTABLE BID를 시작해볼까요?",
+                "반갑습니다!\nSLIP Partners를 시작해볼까요?",
                 style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
