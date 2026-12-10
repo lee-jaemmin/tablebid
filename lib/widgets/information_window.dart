@@ -9,11 +9,22 @@ import 'package:tablebid/widgets/phonenumber_formatter.dart';
 import 'package:tablebid/widgets/confirm_picker_sheet.dart';
 import 'package:tablebid/widgets/price_formatter.dart';
 
+/// 튜토리얼에서 강조할 위치를 찾기 위한 키. 실제 화면에서는 null이다.
+class InformationWindowTutorialKeys {
+  final timerButton = GlobalKey();
+  final firstField = GlobalKey();
+  final lastField = GlobalKey();
+  final purchaseButton = GlobalKey();
+  final actionButtons = GlobalKey();
+  final cancelButton = GlobalKey();
+}
+
 class InformationWindow extends StatefulWidget {
   final String companyId;
   final TableModel table;
   final String userId;
   final String userName;
+  final InformationWindowTutorialKeys? tutorialKeys;
 
   const InformationWindow({
     super.key,
@@ -21,6 +32,7 @@ class InformationWindow extends StatefulWidget {
     required this.table,
     required this.userId,
     required this.userName,
+    this.tutorialKeys,
   });
 
   @override
@@ -430,6 +442,7 @@ class _InformationWindowState extends State<InformationWindow> {
           children: [
             Expanded(child: Text('${widget.table.tablename} 정보 등록')),
             InkWell(
+              key: widget.tutorialKeys?.timerButton,
               onTap: widget.table.timerStartedAt == null
                   ? () => _showCupertinoTimerPicker(context)
                   : () => _showCancelTimerDialog(),
@@ -446,6 +459,7 @@ class _InformationWindowState extends State<InformationWindow> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextField(
+                  key: widget.tutorialKeys?.firstField,
                   controller: _customerController,
                   decoration: const InputDecoration(
                     labelText: '이름',
@@ -523,6 +537,7 @@ class _InformationWindowState extends State<InformationWindow> {
                   keyboardType: TextInputType.multiline,
                 ),
                 TextField(
+                  key: widget.tutorialKeys?.lastField,
                   controller: _remarksController,
                   decoration: const InputDecoration(
                     labelText: '비고',
@@ -533,6 +548,7 @@ class _InformationWindowState extends State<InformationWindow> {
                 ),
                 const SizedBox(height: 12),
                 ElevatedButton(
+                  key: widget.tutorialKeys?.purchaseButton,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -558,9 +574,11 @@ class _InformationWindowState extends State<InformationWindow> {
         ),
         actions: [
           Row(
+            key: widget.tutorialKeys?.actionButtons,
             children: [
               Expanded(
                 child: TextButton(
+                  key: widget.tutorialKeys?.cancelButton,
                   onPressed: () => Navigator.pop(context),
                   child: const Text('취소', style: TextStyle(color: Colors.grey)),
                 ),

@@ -16,6 +16,7 @@ import 'package:tablebid/screens/chat_room_list_screen.dart';
 import 'package:tablebid/screens/company_entry_screen.dart';
 import 'package:tablebid/screens/login_screen.dart';
 import 'package:tablebid/screens/reservation_screen.dart';
+import 'package:tablebid/screens/tutorial_screen.dart';
 import 'package:tablebid/services/company_api.dart';
 import 'package:tablebid/services/table_api.dart';
 import 'package:tablebid/services/user_api.dart';
@@ -91,6 +92,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _isLoading = false;
       });
       _subscribeToWebSocket(companyId);
+      _showTutorialIfFirstTime(user, company.name);
     } catch (e) {
       print('이니셜 d 중 오류: $e');
       if (e.toString().contains('404') && mounted) {
@@ -105,6 +107,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         context,
       ).showSnackBar(SnackBar(content: Text("이니셜 d 중 오류 발생")));
     }
+  }
+
+  Future<void> _showTutorialIfFirstTime(
+    UserModel user,
+    String companyName,
+  ) async {
+    if (await TutorialStore.hasSeen(user.id)) return;
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => TutorialScreen(
+          userId: user.id,
+          userName: user.userName,
+          companyName: companyName,
+        ),
+      ),
+    );
   }
 
   void _subscribeToWebSocket(String companyId) {

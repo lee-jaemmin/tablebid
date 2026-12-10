@@ -7,6 +7,7 @@ import 'package:tablebid/models/user_model.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tablebid/route/route_names.dart';
 import 'package:tablebid/screens/staff_management_screen.dart';
+import 'package:tablebid/screens/tutorial_screen.dart';
 import 'package:tablebid/services/user_api.dart';
 import 'package:tablebid/services/websocket_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -471,6 +472,20 @@ class _SettingScreenState extends State<SettingScreen> {
             subtitle: Text(tableCardFieldText),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _showTableCardFieldsDialog(context, tableCardFields),
+          ),
+          Divider(height: 1, color: Colors.grey.shade100),
+          ListTile(
+            leading: const Icon(Icons.help_outline, size: 18),
+            title: const Text('사용법 다시 보기'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (context) => TutorialScreen(
+                  userId: _currentUser.id,
+                  userName: _currentUser.userName,
+                ),
+              ),
+            ),
           ),
           Divider(height: 1, color: Colors.grey.shade100),
           ListTile(
