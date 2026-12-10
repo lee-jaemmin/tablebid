@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:tablebid/models/user_model.dart';
 import 'package:tablebid/services/user_api.dart';
@@ -86,7 +87,7 @@ class _ChatMemberPickerDialogState extends State<_ChatMemberPickerDialog> {
   Widget build(BuildContext context) {
     Widget content;
     if (_isLoading) {
-      content = const Center(child: CircularProgressIndicator());
+      content = const Center(child: CupertinoActivityIndicator());
     } else if (_error != null) {
       content = Center(child: Text(_error!));
     } else if (_staff.isEmpty) {

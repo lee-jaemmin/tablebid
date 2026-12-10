@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:tablebid/models/table_model.dart';
 import 'package:tablebid/services/table_api.dart';
@@ -51,7 +52,7 @@ class AdminTableCard extends StatelessWidget {
                       context: dialogContext,
                       barrierDismissible: false,
                       builder: (context) =>
-                          const Center(child: CircularProgressIndicator()),
+                          const Center(child: CupertinoActivityIndicator()),
                     );
 
                     try {
@@ -112,7 +113,7 @@ class AdminTableCard extends StatelessWidget {
                       context: dialogContext,
                       barrierDismissible: false,
                       builder: (context) =>
-                          const Center(child: CircularProgressIndicator()),
+                          const Center(child: CupertinoActivityIndicator()),
                     );
 
                     try {

@@ -169,7 +169,7 @@ class _NotificationHistoryScreenState extends State<NotificationHistoryScreen> {
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return Center(
-              child: CircularProgressIndicator(
+              child: CupertinoActivityIndicator(
                 color: Theme.of(context).colorScheme.primary,
               ),
             );

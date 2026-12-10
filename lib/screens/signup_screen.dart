@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -8,7 +9,7 @@ import 'package:tablebid/services/signup_ref_store.dart';
 import 'package:tablebid/widgets/agree_checkbox.dart';
 import 'package:tablebid/widgets/auth_textfield.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:flutter/foundation.dart'; 
+import 'package:flutter/foundation.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -48,9 +49,9 @@ class _SignupScreenState extends State<SignupScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     if (!_agreedToTerms || !_agreedToPrivacy) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('이용약관 및 개인정보처리방침에 동의해주세요.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('이용약관 및 개인정보처리방침에 동의해주세요.')));
       return;
     }
 
@@ -70,15 +71,13 @@ class _SignupScreenState extends State<SignupScreen> {
       r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
     );
     if (!emailRegex.hasMatch(inputEmail)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('올바른 이메일 형식을 입력해주세요.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('올바른 이메일 형식을 입력해주세요.')));
       return;
     }
 
     setState(() => isLoading = true);
-
-    
 
     try {
       UserCredential userCredential;
@@ -86,10 +85,10 @@ class _SignupScreenState extends State<SignupScreen> {
       try {
         final messeging = FirebaseMessaging.instance;
         await messeging.requestPermission();
-        if(defaultTargetPlatform == TargetPlatform.iOS) {
+        if (defaultTargetPlatform == TargetPlatform.iOS) {
           final apnToken = await messeging.getAPNSToken();
 
-          if(apnToken != null) {
+          if (apnToken != null) {
             fcmtoken = await messeging.getToken();
           } else {
             print('apn token 발급 안되어서 fcm 발급 보류');
@@ -118,7 +117,7 @@ class _SignupScreenState extends State<SignupScreen> {
         email: inputEmail,
         fcmtoken: fcmtoken,
         userName: userName,
-        cardFields: ['purchases', 'persons'],
+        cardFields: ['purchases', 'price'],
         signupRef: signupRef,
       );
       if (signupRef != null) await SignupRefStore.clear();
@@ -276,7 +275,7 @@ class _SignupScreenState extends State<SignupScreen> {
                         elevation: 0,
                       ),
                       child: isLoading
-                          ? const CircularProgressIndicator()
+                          ? const CupertinoActivityIndicator()
                           : Text(
                               "가입 및 입장하기",
                               style: TextStyle(

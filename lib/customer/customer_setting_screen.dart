@@ -72,7 +72,7 @@ class _CustomerSettingScreenState extends State<CustomerSettingScreen> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => const Center(child: CircularProgressIndicator()),
+      builder: (context) => const Center(child: CupertinoActivityIndicator()),
     );
     try {
       final uid = user.uid;
@@ -226,7 +226,7 @@ class _CustomerSettingScreenState extends State<CustomerSettingScreen> {
               ),
             )
           : _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: CupertinoActivityIndicator())
           : ListView(
               children: [
                 ListTile(

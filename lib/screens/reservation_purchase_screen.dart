@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:tablebid/methods/cache_menu.dart';
 import 'package:tablebid/models/category_model.dart';
@@ -163,7 +164,7 @@ class _PurchaseScreenState extends State<ReservationPurchaseScreen> {
       body: Stack(
         children: [
           if (_isLoading)
-            const Center(child: CircularProgressIndicator())
+            const Center(child: CupertinoActivityIndicator())
           else if (_errorMessage != null)
             Center(child: Text(_errorMessage!))
           else

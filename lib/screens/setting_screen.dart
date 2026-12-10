@@ -22,7 +22,7 @@ class SettingScreen extends StatefulWidget {
 }
 
 class _SettingScreenState extends State<SettingScreen> {
-  static const List<String> _defaultTableCardFields = ['purchases', 'persons'];
+  static const List<String> _defaultTableCardFields = ['purchases', 'price'];
   static const Map<String, String> _tableCardFieldLabels = {
     'purchases': '구매목록',
     'price': '가격',
@@ -236,7 +236,7 @@ class _SettingScreenState extends State<SettingScreen> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => const Center(child: CircularProgressIndicator()),
+      builder: (context) => const Center(child: CupertinoActivityIndicator()),
     );
 
     try {
@@ -307,7 +307,7 @@ class _SettingScreenState extends State<SettingScreen> {
       showDialog(
         context: context,
         barrierDismissible: false,
-        builder: (context) => const Center(child: CircularProgressIndicator()),
+        builder: (context) => const Center(child: CupertinoActivityIndicator()),
       );
 
       try {

@@ -1,4 +1,3 @@
-
 class UserModel {
   final String id;
   final String userName;
@@ -70,15 +69,15 @@ class UserModel {
       role: json['role'] == null ? null : json['role'],
       fcmToken: json['fcmtoken'],
       cardfields: List<String>.from(
-        json['tablecardfields'] ?? ['purchases', 'persons'],
+        json['tablecardfields'] ?? ['purchases', 'price'],
       ),
       createdAt: DateTime.parse(json['created_at']),
       companyId: json['company_id'],
       isPushOn: json['is_push_on'],
       phonenumber: json['phonenumber'],
-      phoneVerified: json['phone_verified'] ??  false,
+      phoneVerified: json['phone_verified'] ?? false,
       noShowCount: json['no_show'],
-      signUpFrom: json['signup_from'] ?? ""
+      signUpFrom: json['signup_from'] ?? "",
     );
   }
 }

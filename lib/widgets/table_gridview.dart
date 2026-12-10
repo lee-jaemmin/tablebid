@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:tablebid/models/table_model.dart';
 import 'dart:async';
 import 'package:tablebid/widgets/table_card.dart';
@@ -55,7 +55,7 @@ class _TableGridViewState extends State<TableGridView> {
 
     return _isLoading
         ? const Center(
-            child: const CircularProgressIndicator(),
+            child: const CupertinoActivityIndicator(),
           )
         : GridView.builder(
             physics: widget.physics,

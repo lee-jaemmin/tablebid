@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:tablebid/methods/natural_sort.dart';
 import 'package:tablebid/models/table_model.dart';
@@ -87,7 +88,7 @@ class MoveTableGridView extends StatelessWidget {
                       context: context,
                       barrierDismissible: false,
                       builder: (context) =>
-                          const Center(child: CircularProgressIndicator()),
+                          const Center(child: CupertinoActivityIndicator()),
                     );
                     try {
                       await TableApi().moveTable(fromTableId: fromTable.id, toTableId: targetTable.id);

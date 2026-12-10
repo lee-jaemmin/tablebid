@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'dart:io';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -30,58 +31,58 @@ class _SplashOrMainScreenState extends State<SplashScreen> {
   }
 
   Future<void> _initialize() async {
-  try {
-    final canContinue = await _checkAppVersion();
-
-    if (!canContinue) {
-      return;
-    }
-
-    final firebaseUser = FirebaseAuth.instance.currentUser;
-
-    if (firebaseUser == null) {
-      if (!mounted) return;
-      setState(() {
-        _isInDB = false;
-        _isLoading = false;
-      });
-      return;
-    }
-
     try {
-      final user = await UserApi().ensureUser(
-        userName:
-            firebaseUser.displayName ??
-            firebaseUser.email?.split('@').first ??
-            '이름없음',
-        email: firebaseUser.email ?? '',
-        fcmtoken: null,
-        cardFields: ['purchases', 'persons'],
-      );
+      final canContinue = await _checkAppVersion();
 
-      if (!mounted) return;
-      setState(() {
-        _isInDB = true;
-        _isInFirebase = true;
-        _user = user;
-        _isLoading = false;
-      });
+      if (!canContinue) {
+        return;
+      }
+
+      final firebaseUser = FirebaseAuth.instance.currentUser;
+
+      if (firebaseUser == null) {
+        if (!mounted) return;
+        setState(() {
+          _isInDB = false;
+          _isLoading = false;
+        });
+        return;
+      }
+
+      try {
+        final user = await UserApi().ensureUser(
+          userName:
+              firebaseUser.displayName ??
+              firebaseUser.email?.split('@').first ??
+              '이름없음',
+          email: firebaseUser.email ?? '',
+          fcmtoken: null,
+          cardFields: ['purchases', 'price'],
+        );
+
+        if (!mounted) return;
+        setState(() {
+          _isInDB = true;
+          _isInFirebase = true;
+          _user = user;
+          _isLoading = false;
+        });
+      } catch (e) {
+        // supabase에 유저 없음
+        if (!mounted) return;
+        setState(() {
+          _isInDB = false;
+          _isLoading = false;
+        });
+      }
     } catch (e) {
-      // supabase에 유저 없음
       if (!mounted) return;
       setState(() {
         _isInDB = false;
         _isLoading = false;
       });
     }
-  } catch (e) {
-    if (!mounted) return;
-    setState(() {
-      _isInDB = false;
-      _isLoading = false;
-    });
   }
-}
 
   // 버전 비교 함수
   bool _isUpdateRequired(String currentVersion, String minVersion) {
@@ -117,13 +118,11 @@ class _SplashOrMainScreenState extends State<SplashScreen> {
 
         String storeUrl = Platform.isIOS
             ? versionDoc.get('ios_url')
-            : versionDoc.get(
-                'aos_url',
-              );
+            : versionDoc.get('aos_url');
 
         // 내 버전이 허용치보다 낮으면
         if (_isUpdateRequired(currentVersion, minVersion)) {
-          if(!mounted) return false;
+          if (!mounted) return false;
           _showUpdateDialog(storeUrl);
           return false; // 스토어 url로 보냄
         }
@@ -169,7 +168,7 @@ class _SplashOrMainScreenState extends State<SplashScreen> {
   Widget build(BuildContext context) {
     if (_isLoading) {
       return const Scaffold(
-        body: Center(child: CircularProgressIndicator()), // 검사하는 동안 빙글빙글
+        body: Center(child: CupertinoActivityIndicator()), // 검사하는 동안 빙글빙글
       );
     }
 

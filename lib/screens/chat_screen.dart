@@ -769,7 +769,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         : const SizedBox(
             width: 12,
             height: 12,
-            child: CircularProgressIndicator(strokeWidth: 1.5),
+            child: CupertinoActivityIndicator(radius: 6),
           );
 
     return Padding(

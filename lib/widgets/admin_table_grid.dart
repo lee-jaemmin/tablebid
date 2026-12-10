@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:tablebid/methods/natural_sort.dart';
 import 'package:tablebid/models/table_model.dart';
@@ -96,7 +97,7 @@ class _AdminTableGridState extends State<AdminTableGrid> {
                       context: dialogContext,
                       barrierDismissible: false,
                       builder: (context) =>
-                          const Center(child: CircularProgressIndicator()),
+                          const Center(child: CupertinoActivityIndicator()),
                     );
 
                     try {
@@ -147,7 +148,7 @@ class _AdminTableGridState extends State<AdminTableGrid> {
       future: _tablesFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: CupertinoActivityIndicator());
         }
 
         if (snapshot.hasError) {

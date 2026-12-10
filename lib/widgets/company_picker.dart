@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
@@ -43,7 +44,7 @@ class CompanyPicker {
                     if (snapshot.hasError)
                       return const Text("데이터를 불러올 수 없습니다.");
                     if (!snapshot.hasData)
-                      return const Center(child: CircularProgressIndicator());
+                      return const Center(child: CupertinoActivityIndicator());
 
                     final docs = snapshot.data!.docs;
 

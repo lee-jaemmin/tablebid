@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:tablebid/customer/section_chip.dart';
 import 'package:tablebid/methods/natural_sort.dart';
@@ -22,7 +23,7 @@ class ReregisterScreen extends StatelessWidget {
       future: TableApi().getTables(companyId),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return Scaffold(body: Center(child: CircularProgressIndicator()));
+          return Scaffold(body: Center(child: CupertinoActivityIndicator()));
         }
         if (snapshot.hasError) {
           return Center(child: Text('${snapshot.error}'));

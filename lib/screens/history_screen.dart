@@ -144,7 +144,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       future: TableApi().getTables(widget.companyId),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return Scaffold(body: Center(child: CircularProgressIndicator()));
+          return Scaffold(body: Center(child: CupertinoActivityIndicator()));
         }
         if (snapshot.hasError) {
           return Center(

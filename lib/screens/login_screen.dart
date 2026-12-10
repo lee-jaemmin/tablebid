@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as auth;
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -210,7 +211,7 @@ class _LoginScreenState extends State<LoginScreen> {
           userName: nickname,
           email: realEmail!,
           fcmtoken: fcmtoken,
-          cardFields: ['purchases', 'persons'],
+          cardFields: ['purchases', 'price'],
           signupRef: signupRef,
         );
         if (signupRef != null) await SignupRefStore.clear();
@@ -235,7 +236,7 @@ class _LoginScreenState extends State<LoginScreen> {
             userName: nickname,
             email: email,
             fcmtoken: fcmtoken,
-            cardFields: ['purchases', 'persons'],
+            cardFields: ['purchases', 'price'],
             signupRef: signupRef,
           );
           if (signupRef != null) await SignupRefStore.clear();
@@ -369,7 +370,7 @@ class _LoginScreenState extends State<LoginScreen> {
             userName: nickname,
             email: email ?? '',
             fcmtoken: fcmtoken,
-            cardFields: ['purchases', 'persons'],
+            cardFields: ['purchases', 'price'],
             signupRef: signupRef,
           );
           if (signupRef != null) await SignupRefStore.clear();
@@ -455,7 +456,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 const SizedBox(height: 80),
                 if (_isLoginLoading)
-                  const CircularProgressIndicator()
+                  const CupertinoActivityIndicator()
                 else ...[
                   // 1. 카카오 로그인 버튼
                   SizedBox(

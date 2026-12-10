@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:tablebid/models/company_model.dart';
@@ -214,7 +215,7 @@ class _CompanyFloorImageState extends State<CompanyFloorImage>
   Widget build(BuildContext context) {
     super.build(context);
     if (_isUploading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: CupertinoActivityIndicator());
     }
     if (_loadedPath == null ||
         _imageUrl == null && _errorMessage == null && !_isLoading) {
@@ -242,7 +243,7 @@ class _CompanyFloorImageState extends State<CompanyFloorImage>
       );
     }
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: CupertinoActivityIndicator());
     }
     if (_errorMessage != null) {
       return Center(
@@ -271,7 +272,7 @@ class _CompanyFloorImageState extends State<CompanyFloorImage>
               _imageUrl!,
               fit: BoxFit.contain,
               loadingBuilder: (context, child, progress) =>
-                  progress == null ? child : const CircularProgressIndicator(),
+                  progress == null ? child : const CupertinoActivityIndicator(),
               errorBuilder: (context, error, stackTrace) => Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [

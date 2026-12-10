@@ -95,7 +95,7 @@ class _StaffmanagementScreenState extends State<StaffmanagementScreen> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const Center(child: CircularProgressIndicator()),
+      builder: (_) => const Center(child: CupertinoActivityIndicator()),
     );
 
     try {
@@ -186,7 +186,7 @@ class _StaffmanagementScreenState extends State<StaffmanagementScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text("직원 관리"), elevation: 0.5),
       body: isLoading
-          ? const Center(child: const CircularProgressIndicator())
+          ? const Center(child: const CupertinoActivityIndicator())
           : users.isEmpty
           ? const Center(child: Text("소속된 직원이 없습니다."))
           : ListView.separated(

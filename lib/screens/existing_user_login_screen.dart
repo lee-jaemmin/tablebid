@@ -72,7 +72,7 @@ class _ExistingUserLoginState extends State<ExistingUserLogin> {
         userName: user.displayName ?? user.email?.split('@').first ?? '이름없음',
         email: user.email ?? '',
         fcmtoken: null,
-        cardFields: ['purchases', 'persons'],
+        cardFields: ['purchases', 'price'],
       );
       String? fcmtoken;
       if (!kIsWeb) {

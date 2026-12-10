@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -111,7 +112,7 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
               child: ElevatedButton(
                 onPressed: _isLoading ? null : _resetPassword,
                 child: _isLoading
-                    ? const CircularProgressIndicator()
+                    ? const CupertinoActivityIndicator()
                     : const Text("재설정 링크 보내기"),
               ),
             ),

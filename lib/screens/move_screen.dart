@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:tablebid/customer/section_chip.dart';
 import 'package:tablebid/methods/natural_sort.dart';
@@ -23,7 +24,7 @@ class MoveScreen extends StatelessWidget {
       future: TableApi().getTables(companyId),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting)
-          return Scaffold(body: const Center(child: CircularProgressIndicator()));
+          return Scaffold(body: const Center(child: CupertinoActivityIndicator()));
 
         if (snapshot.hasError)
           return Center(child: Text('테이블 로딩 실패: ${snapshot.error}'));
