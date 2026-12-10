@@ -9,6 +9,7 @@ import 'package:tablebid/constants/sizes.dart';
 import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart' as kakao;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:tablebid/route/routes.dart';
 import 'package:tablebid/services/signup_ref_store.dart';
 import 'package:flutter/services.dart' show appFlavor;
@@ -36,7 +37,9 @@ void main() async {
   GoRouter.optionURLReflectsImperativeAPIs = true; // 웹 주소 반영 켜기
   if (kIsWeb) await SignupRefStore.capture(Uri.base);
 
-  final environment = kIsWeb ? const String.fromEnvironment('APP_ENV') : appFlavor;
+  final environment = kIsWeb
+      ? const String.fromEnvironment('APP_ENV')
+      : appFlavor;
   if (environment != 'production' && environment != 'staging') {
     throw StateError('알 수 없는 환경: $environment');
   }
@@ -45,7 +48,7 @@ void main() async {
         ? staging.DefaultFirebaseOptions.currentPlatform
         : production.DefaultFirebaseOptions.currentPlatform,
   );
-  
+
   if (!kIsWeb) FlutterAppBadger.removeBadge();
 
   if (kIsWeb) {
@@ -155,6 +158,8 @@ class _tablebidState extends State<tablebid> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     return MaterialApp.router(
       routerConfig: appRouter,
+      // 웹에서 마우스 드래그로도 섹션 칩·TabBarView 등을 좌우로 넘길 수 있게 한다.
+      scrollBehavior: const _AppScrollBehavior(),
       builder: (context, child) {
         if (!kIsWeb) return child!;
         return ColoredBox(
@@ -251,4 +256,15 @@ class _tablebidState extends State<tablebid> with WidgetsBindingObserver {
       ),
     );
   }
+}
+
+// Flutter 기본 스크롤 동작은 마우스 드래그를 막는다(웹/데스크톱). 마우스를 추가한다.
+class _AppScrollBehavior extends MaterialScrollBehavior {
+  const _AppScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+    ...super.dragDevices,
+    PointerDeviceKind.mouse,
+  };
 }
