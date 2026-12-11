@@ -354,36 +354,12 @@ class _ReservationListScreenState extends State<ReservationListScreen> {
       );
       return;
     }
-    final confirm =
-        await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('예약 확정 취소'),
-            content: Text('${table.tablename}번 테이블에 확정된 이 예약을 취소하시겠습니까?'),
-            actions: [
-              Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () => Navigator.pop(context, false),
-                      child: const Text('아니오'),
-                    ),
-                  ),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.pop(context, true),
-                      child: const Text('예'),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ) ??
-        false;
-
-    if (!confirm) return;
+    // 취소 사유 입력. null이면 사유 단계에서 취소한 것이라 API를 호출하지 않는다.
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (context) => _UnfixReasonDialog(tableName: table.tablename),
+    );
+    if (reason == null) return;
     showDialog(
       context: context,
       builder: (context) => CupertinoActivityIndicator(),
@@ -394,6 +370,7 @@ class _ReservationListScreenState extends State<ReservationListScreen> {
       await ReservationApi().updateReservation(
         reservationId: reservation.id,
         isFixed: false,
+        reason: reason,
       );
     } catch (e) {
       print('❌ 예약 확정 취소 실패: $e');
@@ -879,6 +856,115 @@ class _ReservationListScreenState extends State<ReservationListScreen> {
                 ],
               ),
             ),
+    );
+  }
+}
+
+/// 확정 취소 사유 입력 창. 확인 시 앞뒤 공백을 뺀 사유(빈 값 불가)를, 취소 시 null을 돌려준다.
+/// 입력란·빠른 선택 칩은 테이블 이동 사유(ReservationMoveScreen)와 같은 모양이다.
+class _UnfixReasonDialog extends StatefulWidget {
+  final String tableName;
+
+  const _UnfixReasonDialog({required this.tableName});
+
+  @override
+  State<_UnfixReasonDialog> createState() => _UnfixReasonDialogState();
+}
+
+class _UnfixReasonDialogState extends State<_UnfixReasonDialog> {
+  static const _defaultReason = '예약금 미입금';
+  static const _quickReasons = [_defaultReason];
+
+  final TextEditingController _reasonController = TextEditingController(
+    text: _defaultReason,
+  );
+  String? _reasonError;
+
+  // 취소 사유는 필수(고객 알림톡에 쓰인다). 비어 있으면 창을 닫지 않는다.
+  void _submit() {
+    final reason = _reasonController.text.trim();
+    if (reason.isEmpty) {
+      setState(() => _reasonError = '취소 사유를 입력해주세요.');
+      return;
+    }
+    Navigator.pop(context, reason);
+  }
+
+  @override
+  void dispose() {
+    _reasonController.dispose();
+    super.dispose();
+  }
+
+  Widget _reasonChip(String reason) {
+    final primary = Theme.of(context).colorScheme.primary;
+    final selected = _reasonController.text.trim() == reason;
+    return ActionChip(
+      label: Text(reason),
+      labelStyle: TextStyle(
+        fontSize: 12,
+        color: selected ? Colors.white : primary,
+      ),
+      backgroundColor: selected ? primary : Colors.white,
+      side: BorderSide(color: primary),
+      shape: const StadiumBorder(),
+      visualDensity: VisualDensity.compact,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      onPressed: () => setState(() {
+        _reasonController.text = reason;
+        _reasonController.selection = TextSelection.collapsed(
+          offset: reason.length,
+        );
+        _reasonError = null;
+      }),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('예약 확정 취소'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('${widget.tableName}번 테이블에 확정된 이 예약을 취소하시겠습니까?'),
+            TextField(
+              controller: _reasonController,
+              maxLength: 200,
+              onChanged: (_) => setState(() => _reasonError = null),
+              decoration: InputDecoration(
+                labelText: '고객님께 알려드릴 취소 사유를 적어주세요.',
+                labelStyle: const TextStyle(color: Colors.grey),
+                errorText: _reasonError,
+              ),
+            ),
+            Wrap(
+              spacing: 8,
+              children: _quickReasons
+                  .map((reason) => _reasonChip(reason))
+                  .toList(),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        Row(
+          children: [
+            Expanded(
+              child: ElevatedButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('아니오'),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: OutlinedButton(onPressed: _submit, child: const Text('예')),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
