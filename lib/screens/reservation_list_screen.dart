@@ -781,6 +781,22 @@ class _ReservationListScreenState extends State<ReservationListScreen> {
                         ],
                       ),
                     ),
+                    // 확정 시 손님에게 예약금 입금 알림톡이 간다. 10분 안에 미입금이면 취소하도록 안내.
+                    if (fixedReservation.fixedAt != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                        child: Text(
+                          'SLIP이 ${DateFormat('HH:mm').format(fixedReservation.fixedAt!)}에 '
+                          '${fixedReservation.customerName}님에게 예약금 입금 알림톡을 전송했어요.\n'
+                          '${DateFormat('HH:mm').format(fixedReservation.fixedAt!.add(const Duration(minutes: 10)))}까지 '
+                          '미입금시 취소하기를 누르고 다른 고객님의 예약을 수락해주세요.',
+                          style: TextStyle(
+                            fontSize: 13,
+                            height: 1.4,
+                            color: Colors.grey.shade700,
+                          ),
+                        ),
+                      ),
                   ],
                   if (fixedReservation == null || leftBidList.isNotEmpty)
                     Padding(
