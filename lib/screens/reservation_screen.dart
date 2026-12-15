@@ -16,10 +16,13 @@ import 'package:tablebid/widgets/reservation_gridview.dart';
 class ReservationScreen extends StatefulWidget {
   final String companyId;
   final String userId;
+  // 입찰 운영 요일은 owner/admin만 바꿀 수 있다.
+  final String? userRole;
   const ReservationScreen({
     super.key,
     required this.companyId,
     required this.userId,
+    this.userRole,
   });
 
   @override
@@ -184,7 +187,9 @@ class _ReservationScreenState extends State<ReservationScreen> {
     // 요일을 못 불러온 상태로 저장하면 기본값으로 덮어쓰므로, 불러온 뒤에만 요일을 보여준다.
     if (!_bidDaysLoaded) await _loadBidDays();
     if (!mounted) return;
-    final showWeekdays = _bidDaysLoaded;
+    final canEditBidDays =
+        widget.userRole == 'owner' || widget.userRole == 'admin';
+    final showWeekdays = _bidDaysLoaded && canEditBidDays;
     final selectedWeekdays = {..._bidWeekdays};
     final confirmedDateTime = await showCupertinoModalPopup<DateTime>(
       context: context,

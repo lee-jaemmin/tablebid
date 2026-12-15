@@ -2,10 +2,13 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+// 인스타그램 메뉴 숨김 중. 복구하면 다시 쓴다.
+// ignore: unused_import
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tablebid/constants/gaps.dart';
 import 'package:tablebid/customer/section_chip.dart';
+import 'package:tablebid/methods/section_order.dart';
 import 'package:tablebid/methods/natural_sort.dart';
 import 'package:tablebid/models/company_model.dart';
 import 'package:tablebid/models/table_model.dart';
@@ -197,8 +200,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       temporarySectionMap.putIfAbsent(section, () => []).add(notifier);
     }
 
-    final sortedSections = temporarySectionMap.keys.toList()
-      ..sort((a, b) => naturalSortCompare(a, b));
+    // 회사에 저장된 섹션 순서를 따르고, 테이블에만 있는 섹션은 뒤에 이름순.
+    final sortedSections = orderSections(
+      (_company?.sections ?? <String>[]).map((section) => section.trim()),
+      temporarySectionMap.keys,
+    );
 
     final sortedSectionMap = <String, List<ValueNotifier<TableModel>>>{};
 
@@ -361,6 +367,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+  // 인스타그램 메뉴 숨김 중. 복구하면 다시 쓴다.
+  // ignore: unused_element
   Future<void> _showInstaUrlDialog() async {
     var editedUrl = _instaUrlCtrl.text;
     final instaUrl = await showDialog<String>(
@@ -479,39 +487,40 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           },
                         ),
                         Gaps.v4(context),
-                        if (currentRole != 'customer' &&
-                            currentRole != null) ...[
-                          Material(
-                            color: Colors.transparent,
-                            child: ListTile(
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 24,
-                                vertical: 8,
-                              ),
-                              leading: const FaIcon(
-                                FontAwesomeIcons.instagram,
-                                size: 16,
-                              ),
-                              title: const Text(
-                                '인스타그램',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  color: Colors.black,
-                                ),
-                              ),
-                              subtitle: Text(
-                                company.instaUrl?.isNotEmpty == true
-                                    ? company.instaUrl!
-                                    : '프로필 주소를 등록해주세요.',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              trailing: const Icon(Icons.edit_outlined),
-                              onTap: _showInstaUrlDialog,
-                            ),
-                          ),
-                          Gaps.v4(context),
-                        ],
+                        // 인스타그램 메뉴는 일단 숨김 (복구 시 아래 주석 해제)
+                        // if (currentRole != 'customer' &&
+                        // currentRole != null) ...[
+                        // Material(
+                        // color: Colors.transparent,
+                        // child: ListTile(
+                        // contentPadding: const EdgeInsets.symmetric(
+                        // horizontal: 24,
+                        // vertical: 8,
+                        // ),
+                        // leading: const FaIcon(
+                        // FontAwesomeIcons.instagram,
+                        // size: 16,
+                        // ),
+                        // title: const Text(
+                        // '인스타그램',
+                        // style: TextStyle(
+                        // fontSize: 16,
+                        // color: Colors.black,
+                        // ),
+                        // ),
+                        // subtitle: Text(
+                        // company.instaUrl?.isNotEmpty == true
+                        // ? company.instaUrl!
+                        // : '프로필 주소를 등록해주세요.',
+                        // maxLines: 1,
+                        // overflow: TextOverflow.ellipsis,
+                        // ),
+                        // trailing: const Icon(Icons.edit_outlined),
+                        // onTap: _showInstaUrlDialog,
+                        // ),
+                        // ),
+                        // Gaps.v4(context),
+                        // ],
                       ],
 
                       if (currentRole == "owner" || currentRole == "admin") ...[
@@ -646,7 +655,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ],
               )
             : _selectedBottomIndex == 1
-            ? ReservationScreen(companyId: company.id, userId: currentUser.id)
+            ? ReservationScreen(
+                companyId: company.id,
+                userId: currentUser.id,
+                userRole: currentUser.role,
+              )
             : ChatRoomListScreen(companyId: company.id, userId: currentUser.id),
         bottomNavigationBar: BottomNavigationBar(
           backgroundColor: Colors.white,

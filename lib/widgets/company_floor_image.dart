@@ -224,7 +224,7 @@ class _CompanyFloorImageState extends State<CompanyFloorImage>
           mainAxisSize: MainAxisSize.min,
           children: [
             if (widget.canAdd) ...[
-              Text('배치도가 등록되어 있지 않습니다.'),
+              Text('배치도가 등록되어 있지 않습니다.\n손님들이 SLIP에서 볼 배치도를 등록해주세요.', textAlign: TextAlign.center,),
               SizedBox(height: 12),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(

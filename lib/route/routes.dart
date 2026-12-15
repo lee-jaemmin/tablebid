@@ -156,6 +156,7 @@ final GoRouter appRouter = GoRouter(
           builder: (context, state) => ReservationScreen(
             companyId: _workerUser!.companyId!,
             userId: _workerUser!.id,
+            userRole: _workerUser!.role,
           ),
           routes: [
             GoRoute(

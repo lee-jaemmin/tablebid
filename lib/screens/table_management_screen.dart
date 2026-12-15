@@ -2,10 +2,11 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 import 'package:tablebid/customer/section_chip.dart';
-import 'package:tablebid/methods/natural_sort.dart';
+import 'package:tablebid/methods/section_order.dart';
 import 'package:tablebid/models/company_model.dart';
 import 'package:tablebid/models/table_model.dart';
 import 'package:tablebid/screens/company_entry_screen.dart';
+import 'package:tablebid/screens/section_reorder_screen.dart';
 import 'package:tablebid/services/company_api.dart';
 import 'package:tablebid/services/table_api.dart';
 
@@ -73,7 +74,6 @@ class _TableManagementScreenState extends State<TableManagementScreen> {
             children: [
               Expanded(
                 child: OutlinedButton(
-                
                   onPressed: () => Navigator.pop(optionDialogContext, true),
                   child: const Text('확인'),
                 ),
@@ -92,7 +92,8 @@ class _TableManagementScreenState extends State<TableManagementScreen> {
         title: const Text('도움말'),
         content: const Text(
           '<섹션>\n'
-          '클릭: 섹션 이동\n길게 누르기: 섹션 수정/삭제\n\n'
+          '클릭: 섹션 이동\n길게 누르기: 섹션 수정/삭제\n'
+          '↕ 버튼: 섹션 순서 변경\n\n'
           '<테이블>\n'
           '클릭: 테이블 수정\n\n'
           '<이미지>\n'
@@ -115,6 +116,87 @@ class _TableManagementScreenState extends State<TableManagementScreen> {
     );
   }
 
+  void _showSectionOrderOptions() {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.sort_by_alpha),
+              title: const Text('섹션을 알파벳 순서로 정렬하기'),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _sortSectionsAlphabetically();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.drag_handle),
+              title: const Text('섹션 순서 직접 수정하기'),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _openSectionReorder();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _sortSectionsAlphabetically() async {
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(child: CupertinoActivityIndicator()),
+    );
+    try {
+      final company = await CompanyApi().updateCompany(
+        widget.companyId,
+        sortSectionsAlphabetically: true,
+      );
+      navigator.pop(); // 로딩창
+      if (!mounted) return;
+      setState(() {
+        _company = company;
+        _sections = company.sections;
+      });
+    } catch (e) {
+      navigator.pop(); // 로딩창
+      print('섹션 알파벳 정렬 실패: $e');
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(sectionOrderErrorMessage(e)),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  Future<void> _openSectionReorder() async {
+    final company = await Navigator.of(context).push<CompanyModel>(
+      MaterialPageRoute(
+        builder: (context) => SectionReorderScreen(
+          companyId: widget.companyId,
+          sections: _sections,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (company == null) {
+      // 취소했거나 섹션 구성이 바뀌어(409) 닫힘 → 최신 정보로 다시 불러온다.
+      await _loadData();
+      return;
+    }
+    setState(() {
+      _company = company;
+      _sections = company.sections;
+    });
+  }
+
   void _showAddSectionDialog() {
     final controller = TextEditingController();
 
@@ -133,18 +215,13 @@ class _TableManagementScreenState extends State<TableManagementScreen> {
             children: [
               Expanded(
                 child: ElevatedButton(
-                  
                   onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text(
-                    '취소',
-                    
-                  ),
+                  child: const Text('취소'),
                 ),
               ),
               SizedBox(width: 12),
               Expanded(
                 child: OutlinedButton(
-                  
                   onPressed: () async {
                     final newSection = controller.text.trim();
 
@@ -203,18 +280,17 @@ class _TableManagementScreenState extends State<TableManagementScreen> {
             children: [
               Expanded(
                 child: ElevatedButton(
-                  
                   onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text(
-                    '취소',
-                  
-                  ),
+                  child: const Text('취소'),
                 ),
               ),
               SizedBox(width: 12),
               Expanded(
                 child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(backgroundColor: Colors.red, side: BorderSide(color: Colors.red)),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: Colors.red,
+                    side: BorderSide(color: Colors.red),
+                  ),
                   onPressed: () async {
                     final navigator = Navigator.of(dialogContext);
                     final messenger = ScaffoldMessenger.of(context);
@@ -352,12 +428,10 @@ class _TableManagementScreenState extends State<TableManagementScreen> {
         return CompanyEntryScreen(userId: widget.userId);
       }
 
-      final sections = {
-        ..._sections,
-        ..._tables.map((table) => table.section),
-      }.where((section) => section.isNotEmpty).toList();
-
-      sections.sort((a, b) => naturalSortCompare(a, b));
+      final sections = orderSections(
+        _sections,
+        _tables.map((table) => table.section),
+      );
 
       return DefaultTabController(
         key: ValueKey(sections.length),
@@ -366,8 +440,12 @@ class _TableManagementScreenState extends State<TableManagementScreen> {
           appBar: AppBar(
             title: const Text('매장 구성 관리'),
             actions: [
+              IconButton(
+                onPressed: _showSectionOrderOptions,
+                icon: const Icon(Icons.swap_vert),
+              ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12.0),
+                padding: const EdgeInsets.only(right: 12.0),
                 child: IconButton(
                   onPressed: () => _showManual(context),
                   icon: Icon(Icons.help_outline_outlined),

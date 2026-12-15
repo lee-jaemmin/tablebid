@@ -230,17 +230,25 @@ class CompanyApi {
     );
   }
 
-  // 입찰 운영 요일 저장. 회사 정보 공용 업데이트(upload-insta)에 bid_days만 보낸다.
-  Future<CompanyModel> updateBidDays(
-    String companyId,
-    List<int> bidDays,
-  ) async {
-    final url = Uri.parse(
-      '${ApiClient.baseUrl}/companies/$companyId/upload-insta',
-    );
+  // 회사 설정 변경(PATCH /companies/{id}). owner/admin만 가능. 보낸 값만 바뀐다.
+  // sections: 현재 섹션 전체를 원하는 순서로 (구성이 다르면 409 Sections Changed)
+  // sortSectionsAlphabetically: 서버가 알파벳 순으로 정렬. sections와 같이 보내지 않는다.
+  Future<CompanyModel> updateCompany(
+    String companyId, {
+    List<int>? bidDays,
+    List<String>? sections,
+    bool? sortSectionsAlphabetically,
+  }) async {
+    final url = Uri.parse('${ApiClient.baseUrl}/companies/$companyId');
+    final body = {
+      if (bidDays != null) 'bid_days': bidDays,
+      if (sections != null) 'sections': sections,
+      if (sortSectionsAlphabetically != null)
+        'sort_sections_alphabetically': sortSectionsAlphabetically,
+    };
     final response = await http.patch(
       url,
-      body: jsonEncode({'bid_days': bidDays}),
+      body: jsonEncode(body),
       headers: await firebaseAuthHeaders(),
     );
 
@@ -249,7 +257,12 @@ class CompanyApi {
       return CompanyModel.fromJson(data);
     }
     throw Exception(
-      'Failed to update bid days: ${response.statusCode} ${response.body}',
+      'Failed to update company: ${response.statusCode} ${response.body}',
     );
+  }
+
+  // 입찰 운영 요일 저장.
+  Future<CompanyModel> updateBidDays(String companyId, List<int> bidDays) {
+    return updateCompany(companyId, bidDays: bidDays);
   }
 }
