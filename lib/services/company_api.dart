@@ -265,4 +265,29 @@ class CompanyApi {
   Future<CompanyModel> updateBidDays(String companyId, List<int> bidDays) {
     return updateCompany(companyId, bidDays: bidDays);
   }
+
+  // 자동 수락/자동 노쇼 설정 저장. 바꿀 필드만 보낸다. owner/admin만 가능(그 외 403).
+  Future<CompanyModel> updateAutoSettings(
+    String companyId, {
+    bool? autoAllow,
+    bool? autoShift,
+  }) async {
+    final url = Uri.parse('${ApiClient.baseUrl}/companies/$companyId');
+    final response = await http.patch(
+      url,
+      body: jsonEncode({
+        if (autoAllow != null) 'auto_allow': autoAllow,
+        if (autoShift != null) 'auto_shift': autoShift,
+      }),
+      headers: await firebaseAuthHeaders(),
+    );
+
+    if (response.statusCode == 200) {
+      final Map<String, dynamic> data = jsonDecode(response.body);
+      return CompanyModel.fromJson(data);
+    }
+    throw Exception(
+      'Failed to update auto settings: ${response.statusCode} ${response.body}',
+    );
+  }
 }

@@ -10,6 +10,7 @@ import 'package:tablebid/models/web_socket_event.dart';
 import 'package:tablebid/services/company_api.dart';
 import 'package:tablebid/services/reservation_api.dart';
 import 'package:tablebid/services/table_api.dart';
+import 'package:tablebid/services/user_api.dart';
 import 'package:tablebid/services/websocket_service.dart';
 import 'package:tablebid/widgets/reservation_gridview.dart';
 
@@ -38,6 +39,10 @@ class _ReservationScreenState extends State<ReservationScreen> {
   // 입찰 운영 요일(1=월 … 7=일). 서버 companies.bid_days 값.
   Set<int> _bidWeekdays = CompanyModel.defaultBidDays.toSet();
   bool _bidDaysLoaded = false;
+  // 자동 수락/자동 노쇼(companies.auto_allow / auto_shift). owner/admin만 바꿀 수 있다.
+  bool _autoAllow = false;
+  bool _autoShift = false;
+  bool _isManager = false;
 
   static const _weekdayLabels = ['월', '화', '수', '목', '금', '토', '일'];
 
@@ -47,6 +52,17 @@ class _ReservationScreenState extends State<ReservationScreen> {
     _subscribeToWebSocket();
     _loadTables(widget.companyId); // 여기서 실행 시 widgetbinding필요 x
     _loadBidDays();
+    _loadRole();
+  }
+
+  Future<void> _loadRole() async {
+    try {
+      final user = await UserApi().getUser(widget.userId);
+      if (!mounted) return;
+      setState(() => _isManager = user.role == 'owner' || user.role == 'admin');
+    } catch (e) {
+      print('권한 불러오기 실패: $e');
+    }
   }
 
   Future<void> _loadTables(
@@ -85,6 +101,8 @@ class _ReservationScreenState extends State<ReservationScreen> {
       if (!mounted) return;
       setState(() {
         _bidWeekdays = company.bidDays.toSet();
+        _autoAllow = company.autoAllow;
+        _autoShift = company.autoShift;
         _bidDaysLoaded = true;
       });
     } catch (e) {
@@ -191,12 +209,17 @@ class _ReservationScreenState extends State<ReservationScreen> {
         widget.userRole == 'owner' || widget.userRole == 'admin';
     final showWeekdays = _bidDaysLoaded && canEditBidDays;
     final selectedWeekdays = {..._bidWeekdays};
+    var savingAutoSetting = false;
+    String? autoSettingError;
     final confirmedDateTime = await showCupertinoModalPopup<DateTime>(
       context: context,
       builder: (BuildContext context) {
         final primary = Theme.of(context).colorScheme.primary;
         return Container(
-          height: 640,
+          // 자동 처리 토글이 보이면 늘리되, 작은 화면에서는 넘치지 않게 한다.
+          height: _isManager && showWeekdays
+              ? (MediaQuery.sizeOf(context).height * 0.9).clamp(640.0, 780.0)
+              : 640,
           child: Material(
             borderRadius: BorderRadius.circular(50),
             color: CupertinoColors.systemBackground.resolveFrom(context),
@@ -248,6 +271,60 @@ class _ReservationScreenState extends State<ReservationScreen> {
                                 ],
                               ],
                             ),
+                            if (_isManager) ...[
+                              const SizedBox(height: 8),
+                              _autoSettingTile(
+                                title: '자동 수락',
+                                description:
+                                    '운영 요일의 예약 마감 시간에 테이블별 최고 입찰을 자동으로 확정합니다. (전체 수락과 같음)',
+                                value: _autoAllow,
+                                saving: savingAutoSetting,
+                                onChanged: (value) async {
+                                  setSheetState(() {
+                                    savingAutoSetting = true;
+                                    autoSettingError = null;
+                                  });
+                                  final error = await _saveAutoSetting(
+                                    autoAllow: value,
+                                  );
+                                  if (!context.mounted) return;
+                                  setSheetState(() {
+                                    savingAutoSetting = false;
+                                    autoSettingError = error;
+                                  });
+                                },
+                              ),
+                              _autoSettingTile(
+                                title: '자동 노쇼 처리',
+                                description:
+                                    '확정 손님이 예약 시간 10분이 지나도 입장하지 않으면 노쇼 처리하고 같은 테이블의 다음 최고 입찰을 확정합니다. 예약금 없이 운영하는 매장용입니다.',
+                                value: _autoShift,
+                                saving: savingAutoSetting,
+                                onChanged: (value) async {
+                                  setSheetState(() {
+                                    savingAutoSetting = true;
+                                    autoSettingError = null;
+                                  });
+                                  final error = await _saveAutoSetting(
+                                    autoShift: value,
+                                  );
+                                  if (!context.mounted) return;
+                                  setSheetState(() {
+                                    savingAutoSetting = false;
+                                    autoSettingError = error;
+                                  });
+                                },
+                              ),
+                              Text(
+                                autoSettingError ?? '자동 처리 결과는 새로고침하면 반영됩니다.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: autoSettingError == null
+                                      ? Colors.grey.shade600
+                                      : Colors.red,
+                                ),
+                              ),
+                            ],
                             const SizedBox(height: 16),
                             const Text(
                               '예약 마감 시간',
@@ -384,6 +461,65 @@ class _ReservationScreenState extends State<ReservationScreen> {
         }
       }
     }
+  }
+
+  // 토글은 바로 저장한다. 실패하면 이전 값으로 되돌리고 에러 문구를 돌려준다.
+  Future<String?> _saveAutoSetting({bool? autoAllow, bool? autoShift}) async {
+    final previousAllow = _autoAllow;
+    final previousShift = _autoShift;
+    setState(() {
+      if (autoAllow != null) _autoAllow = autoAllow;
+      if (autoShift != null) _autoShift = autoShift;
+    });
+    try {
+      final company = await CompanyApi().updateAutoSettings(
+        widget.companyId,
+        autoAllow: autoAllow,
+        autoShift: autoShift,
+      );
+      // 구버전 서버는 필드를 무시하고 200을 주므로, 저장된 값으로 확인한다.
+      if ((autoAllow != null && company.autoAllow != autoAllow) ||
+          (autoShift != null && company.autoShift != autoShift)) {
+        throw Exception('auto settings not applied');
+      }
+      if (!mounted) return null;
+      setState(() {
+        _autoAllow = company.autoAllow;
+        _autoShift = company.autoShift;
+      });
+      return null;
+    } catch (e) {
+      print('자동 처리 설정 저장 실패: $e');
+      if (mounted) {
+        setState(() {
+          _autoAllow = previousAllow;
+          _autoShift = previousShift;
+        });
+      }
+      return e.toString().contains('403')
+          ? '관리자만 변경할 수 있습니다.'
+          : '설정을 저장하지 못했습니다. 다시 시도해주세요.';
+    }
+  }
+
+  Widget _autoSettingTile({
+    required String title,
+    required String description,
+    required bool value,
+    required bool saving,
+    required ValueChanged<bool> onChanged,
+  }) {
+    return SwitchListTile.adaptive(
+      contentPadding: EdgeInsets.zero,
+      dense: true,
+      title: Text(
+        title,
+        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+      ),
+      subtitle: Text(description, style: const TextStyle(fontSize: 12)),
+      value: value,
+      onChanged: saving ? null : onChanged,
+    );
   }
 
   Widget _weekdayButton({

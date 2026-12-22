@@ -11,6 +11,10 @@ class CompanyModel {
   final String? instaUrl;
   // 입찰 운영 요일(1=월 … 7=일, DateTime.weekday와 같음). 빈 리스트면 매일 정가제.
   final List<int> bidDays;
+  // 입찰 마감 시각에 테이블별 최고 입찰 자동 확정(전체 수락과 같은 동작).
+  final bool autoAllow;
+  // 확정 손님이 예약 시간 10분 지나도 미입장이면 자동 노쇼 처리 후 다음 입찰 자동 확정.
+  final bool autoShift;
 
   CompanyModel({
     required this.id,
@@ -24,6 +28,8 @@ class CompanyModel {
     this.floorImagePath,
     this.instaUrl,
     this.bidDays = defaultBidDays,
+    this.autoAllow = false,
+    this.autoShift = false,
   });
 
   static const List<int> defaultBidDays = [1, 2, 3, 4, 5, 6, 7];
@@ -45,6 +51,9 @@ class CompanyModel {
       bidDays: json['bid_days'] == null
           ? defaultBidDays
           : List<int>.from(json['bid_days']),
+      // 구버전 서버는 필드가 없으므로 false로 본다.
+      autoAllow: json['auto_allow'] == true,
+      autoShift: json['auto_shift'] == true,
     );
   }
 }
