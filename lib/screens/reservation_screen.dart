@@ -3,7 +3,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:tablebid/customer/section_chip.dart';
-import 'package:tablebid/methods/natural_sort.dart';
+import 'package:tablebid/methods/section_order.dart';
 import 'package:tablebid/models/company_model.dart';
 import 'package:tablebid/models/table_model.dart';
 import 'package:tablebid/models/web_socket_event.dart';
@@ -39,6 +39,8 @@ class _ReservationScreenState extends State<ReservationScreen> {
   // 입찰 운영 요일(1=월 … 7=일). 서버 companies.bid_days 값.
   Set<int> _bidWeekdays = CompanyModel.defaultBidDays.toSet();
   bool _bidDaysLoaded = false;
+  // 홈 화면과 같은 섹션 순서(companies.sections).
+  List<String> _sectionOrder = const [];
   // 자동 수락/자동 노쇼(companies.auto_allow / auto_shift). owner/admin만 바꿀 수 있다.
   bool _autoAllow = false;
   bool _autoShift = false;
@@ -101,6 +103,9 @@ class _ReservationScreenState extends State<ReservationScreen> {
       if (!mounted) return;
       setState(() {
         _bidWeekdays = company.bidDays.toSet();
+        _sectionOrder = company.sections
+            .map((section) => section.trim())
+            .toList();
         _autoAllow = company.autoAllow;
         _autoShift = company.autoShift;
         _bidDaysLoaded = true;
@@ -582,13 +587,11 @@ class _ReservationScreenState extends State<ReservationScreen> {
       );
     }
 
-    final sections = _tables
-        .map((table) => table.section)
-        .where((section) => section.isNotEmpty)
-        .toSet()
-        .toList();
-
-    sections.sort((a, b) => naturalSortCompare(a, b));
+    // 홈 화면과 같은 섹션 순서.
+    final sections = orderTableSections(
+      _sectionOrder,
+      _tables.map((table) => table.section),
+    );
 
     return DefaultTabController(
       key: ValueKey(sections.length),

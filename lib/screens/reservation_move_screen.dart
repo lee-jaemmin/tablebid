@@ -2,10 +2,10 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:tablebid/customer/section_chip.dart';
 import 'package:tablebid/methods/natural_sort.dart';
+import 'package:tablebid/methods/section_order.dart';
 import 'package:tablebid/models/reservation_model.dart';
 import 'package:tablebid/models/table_model.dart';
 import 'package:tablebid/services/reservation_api.dart';
-import 'package:tablebid/services/table_api.dart';
 
 /// 직원용 예약 테이블 이동 화면.
 /// 대상 테이블을 누르면 확인 창 없이 바로 이동하고, 이동한 테이블을 돌려준다.
@@ -26,7 +26,8 @@ class ReservationMoveScreen extends StatefulWidget {
 }
 
 class _ReservationMoveScreenState extends State<ReservationMoveScreen> {
-  late Future<List<TableModel>> _tablesFuture;
+  late Future<({List<TableModel> tables, List<String> sectionOrder})>
+  _tablesFuture;
   final TextEditingController _reasonController = TextEditingController();
   bool _isSubmitting = false;
   String? _reasonError;
@@ -37,7 +38,7 @@ class _ReservationMoveScreenState extends State<ReservationMoveScreen> {
   @override
   void initState() {
     super.initState();
-    _tablesFuture = TableApi().getTables(widget.companyId);
+    _tablesFuture = loadTablesWithSectionOrder(widget.companyId);
   }
 
   @override
@@ -114,7 +115,7 @@ class _ReservationMoveScreenState extends State<ReservationMoveScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<List<TableModel>>(
+    return FutureBuilder(
       future: _tablesFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
@@ -128,7 +129,7 @@ class _ReservationMoveScreenState extends State<ReservationMoveScreen> {
             body: Center(
               child: ElevatedButton(
                 onPressed: () => setState(() {
-                  _tablesFuture = TableApi().getTables(widget.companyId);
+                  _tablesFuture = loadTablesWithSectionOrder(widget.companyId);
                 }),
                 child: const Text('다시 시도'),
               ),
@@ -136,14 +137,14 @@ class _ReservationMoveScreenState extends State<ReservationMoveScreen> {
           );
         }
 
-        final tables = snapshot.data ?? [];
-        final sections =
-            tables
-                .map((table) => table.section)
-                .where((section) => section.trim().isNotEmpty)
-                .toSet()
-                .toList()
-              ..sort((a, b) => naturalSortCompare(a, b));
+        final tables = snapshot.data?.tables ?? [];
+        // 홈 화면과 같은 섹션 순서.
+        final sections = orderTableSections(
+          snapshot.data?.sectionOrder ?? const [],
+          tables
+              .map((table) => table.section)
+              .where((section) => section.trim().isNotEmpty),
+        );
 
         return GestureDetector(
           behavior: HitTestBehavior.opaque,

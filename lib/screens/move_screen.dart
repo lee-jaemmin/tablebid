@@ -1,9 +1,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:tablebid/customer/section_chip.dart';
-import 'package:tablebid/methods/natural_sort.dart';
+import 'package:tablebid/methods/section_order.dart';
 import 'package:tablebid/models/table_model.dart';
-import 'package:tablebid/services/table_api.dart';
 import 'package:tablebid/widgets/move_table_gridview.dart';
 
 class MoveScreen extends StatelessWidget {
@@ -20,23 +19,25 @@ class MoveScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<List<TableModel>>(
-      future: TableApi().getTables(companyId),
+    return FutureBuilder(
+      future: loadTablesWithSectionOrder(companyId),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting)
-          return Scaffold(body: const Center(child: CupertinoActivityIndicator()));
+          return Scaffold(
+            body: const Center(child: CupertinoActivityIndicator()),
+          );
 
         if (snapshot.hasError)
           return Center(child: Text('테이블 로딩 실패: ${snapshot.error}'));
 
-        final tables = snapshot.data ?? [];
-        final sections = tables
-            .map((table) => table.section)
-            .where((section) => section.trim().isNotEmpty)
-            .toSet()
-            .toList();
-
-        sections.sort((a, b) => naturalSortCompare(a, b));
+        final tables = snapshot.data?.tables ?? [];
+        // 홈 화면과 같은 섹션 순서.
+        final sections = orderTableSections(
+          snapshot.data?.sectionOrder ?? const [],
+          tables
+              .map((table) => table.section)
+              .where((section) => section.trim().isNotEmpty),
+        );
 
         return DefaultTabController(
           length: sections.length,

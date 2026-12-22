@@ -1,9 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:tablebid/customer/section_chip.dart';
-import 'package:tablebid/methods/natural_sort.dart';
-import 'package:tablebid/models/table_model.dart';
-import 'package:tablebid/services/table_api.dart';
+import 'package:tablebid/methods/section_order.dart';
 import 'package:tablebid/widgets/history_gridview.dart';
 
 class HistoryScreen extends StatefulWidget {
@@ -34,7 +32,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       context: context,
       builder: (popupContext) => StatefulBuilder(
         builder: (context, setPopupState) => Container(
-          height: MediaQuery.sizeOf(context).height*.7,
+          height: MediaQuery.sizeOf(context).height * .7,
           child: Material(
             borderRadius: BorderRadius.circular(50),
             color: CupertinoColors.systemBackground.resolveFrom(context),
@@ -101,10 +99,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: OutlinedButton(
-                              onPressed: () => Navigator.pop(
-                                popupContext,
-                                [selectedStartTime, selectedEndTime],
-                              ),
+                              onPressed: () => Navigator.pop(popupContext, [
+                                selectedStartTime,
+                                selectedEndTime,
+                              ]),
                               child: const Text('설정'),
                             ),
                           ),
@@ -140,24 +138,22 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<List<TableModel>>(
-      future: TableApi().getTables(widget.companyId),
+    return FutureBuilder(
+      future: loadTablesWithSectionOrder(widget.companyId),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return Scaffold(body: Center(child: CupertinoActivityIndicator()));
         }
         if (snapshot.hasError) {
-          return Center(
-            child: Text('히스토리 화면 로딩 실패: ${snapshot.error}'),
-          );
+          return Center(child: Text('히스토리 화면 로딩 실패: ${snapshot.error}'));
         }
 
-        final tables = snapshot.data ?? [];
-        final sections = tables
-            .map((table) => table.section)
-            .where((section) => section.isNotEmpty)
-            .toSet()
-            .toList();
+        final tables = snapshot.data?.tables ?? [];
+        // 홈 화면과 같은 섹션 순서.
+        final sections = orderTableSections(
+          snapshot.data?.sectionOrder ?? const [],
+          tables.map((table) => table.section),
+        );
 
         if (sections.isEmpty) {
           return Scaffold(
@@ -165,13 +161,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
               title: const Text('테이블별 히스토리'),
               actions: [_buildCalendarAction()],
             ),
-            body: const Center(
-              child: Text('설정된 섹션이 없습니다.'),
-            ),
+            body: const Center(child: Text('설정된 섹션이 없습니다.')),
           );
         }
-
-        sections.sort((a, b) => naturalSortCompare(a, b));
 
         return DefaultTabController(
           length: sections.length,

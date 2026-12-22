@@ -1,4 +1,7 @@
 import 'package:tablebid/methods/natural_sort.dart';
+import 'package:tablebid/models/table_model.dart';
+import 'package:tablebid/services/company_api.dart';
+import 'package:tablebid/services/table_api.dart';
 
 /// 화면에 보여줄 섹션 순서.
 /// 회사에 저장된 순서(companies.sections)를 그대로 쓰고,
@@ -20,4 +23,35 @@ List<String> orderSections(
           .toList()
         ..sort((a, b) => naturalSortCompare(a, b));
   return [...ordered, ...extras];
+}
+
+/// 테이블이 있는 섹션만, 회사 섹션 순서(홈 화면과 같은 순서)로.
+List<String> orderTableSections(
+  Iterable<String> companySections,
+  Iterable<String> tableSections,
+) {
+  final present = tableSections.where((section) => section.isNotEmpty).toSet();
+  return orderSections(
+    companySections,
+    present,
+  ).where(present.contains).toList();
+}
+
+/// 회사에 저장된 섹션 순서. 못 불러오면 빈 리스트(이름순으로 대체).
+Future<List<String>> loadCompanySectionOrder(String companyId) async {
+  try {
+    final company = await CompanyApi().getCompany(companyId);
+    return company.sections.map((section) => section.trim()).toList();
+  } catch (e) {
+    print('섹션 순서 불러오기 실패: $e');
+    return const [];
+  }
+}
+
+/// 테이블 목록과 섹션 순서를 같이 불러온다. 테이블 조회 실패는 그대로 던진다.
+Future<({List<TableModel> tables, List<String> sectionOrder})>
+loadTablesWithSectionOrder(String companyId) async {
+  final sectionOrder = loadCompanySectionOrder(companyId);
+  final tables = await TableApi().getTables(companyId);
+  return (tables: tables, sectionOrder: await sectionOrder);
 }
