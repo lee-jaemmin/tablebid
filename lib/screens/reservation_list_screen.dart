@@ -7,6 +7,7 @@ import 'package:tablebid/models/reservation_model.dart';
 import 'package:tablebid/models/table_model.dart';
 import 'package:tablebid/models/web_socket_event.dart';
 import 'package:tablebid/screens/reservation_move_screen.dart';
+import 'package:tablebid/services/company_api.dart';
 import 'package:tablebid/services/no_show_api.dart';
 import 'package:tablebid/services/reservation_api.dart';
 import 'package:tablebid/services/table_api.dart';
@@ -40,12 +41,49 @@ class _ReservationListScreenState extends State<ReservationListScreen> {
   bool _isLoading = false;
   bool _tableReserved = false;
   TableModel? _table;
+  // 자동 노쇼 매장(companies.auto_shift)이면 예약금 없이 운영한다고 보고 안내 문구를 바꾼다.
+  bool _autoShift = false;
 
   @override
   void initState() {
     super.initState();
     loadData();
+    _loadAutoShift();
     _subscribeToWebSocket();
+  }
+
+  Future<void> _loadAutoShift() async {
+    try {
+      final company = await CompanyApi().getCompany(widget.companyId);
+      if (!mounted) return;
+      setState(() => _autoShift = company.autoShift);
+    } catch (e) {
+      // 못 불러오면 기존(예약금) 안내를 유지한다.
+      print('자동 노쇼 설정 불러오기 실패: $e');
+    }
+  }
+
+  // 서버 auto_shift와 같은 기준: max(예약 시간, 확정 시각) + 10분. 예약 시간이 없으면 자동 노쇼 대상이 아니다.
+  DateTime? _autoShiftDeadline(ReservationModel reservation) {
+    final reservationTime = reservation.reservationTime;
+    final fixedAt = reservation.fixedAt;
+    if (!_autoShift || reservationTime == null || fixedAt == null) return null;
+    final base = fixedAt.isAfter(reservationTime) ? fixedAt : reservationTime;
+    return base.add(const Duration(minutes: 10));
+  }
+
+  String _fixedNotice(ReservationModel reservation) {
+    final fixedAt = DateFormat('HH:mm').format(reservation.fixedAt!);
+    final deadline = _autoShiftDeadline(reservation);
+    if (deadline != null) {
+      return 'SLIP이 $fixedAt에 ${reservation.customerName}님에게 예약 확정 알림톡을 전송했어요.\n'
+          '${DateFormat('HH:mm').format(deadline)}까지 \'입장시키기\'를 누르지 않으면 노쇼로 간주하고 '
+          '자동으로 이 예약을 취소하고 다음 예약을 확정지어요.';
+    }
+    return 'SLIP이 $fixedAt에 '
+        '${reservation.customerName}님에게 예약금 입금 알림톡을 전송했어요.\n'
+        '${DateFormat('HH:mm').format(reservation.fixedAt!.add(const Duration(minutes: 10)))}까지 '
+        '미입금시 취소하기를 누르고 다른 고객님의 예약을 수락해주세요.';
   }
 
   void _subscribeToWebSocket() {
@@ -465,7 +503,7 @@ class _ReservationListScreenState extends State<ReservationListScreen> {
     required Color background,
     required Color foreground,
     Color? border,
-    required bool centerAlign
+    required bool centerAlign,
   }) {
     return Container(
       width: double.infinity,
@@ -781,15 +819,12 @@ class _ReservationListScreenState extends State<ReservationListScreen> {
                         ],
                       ),
                     ),
-                    // 확정 시 손님에게 예약금 입금 알림톡이 간다. 10분 안에 미입금이면 취소하도록 안내.
+                    // 확정 시 손님에게 알림톡이 간다. 예약금 매장은 미입금 시 취소 안내, 자동 노쇼 매장은 자동 처리 안내.
                     if (fixedReservation.fixedAt != null)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                         child: Text(
-                          'SLIP이 ${DateFormat('HH:mm').format(fixedReservation.fixedAt!)}에 '
-                          '${fixedReservation.customerName}님에게 예약금 입금 알림톡을 전송했어요.\n'
-                          '${DateFormat('HH:mm').format(fixedReservation.fixedAt!.add(const Duration(minutes: 10)))}까지 '
-                          '미입금시 취소하기를 누르고 다른 고객님의 예약을 수락해주세요.',
+                          _fixedNotice(fixedReservation),
                           style: TextStyle(
                             fontSize: 13,
                             height: 1.4,
@@ -808,14 +843,14 @@ class _ReservationListScreenState extends State<ReservationListScreen> {
                                   '${_table!.bidEndAt == null ? '--:--' : DateFormat('HH:mm').format(_table!.bidEndAt!.toLocal())} 마감',
                               background: Colors.white,
                               foreground: Colors.black,
-                              centerAlign: false
+                              centerAlign: false,
                             )
                           : _statusBand(
                               title: '예약 마감',
                               // 띠 없이 글자만
                               background: Colors.transparent,
                               foreground: Colors.black,
-                              centerAlign: true
+                              centerAlign: true,
                             ),
                     ),
                   ListView.separated(
