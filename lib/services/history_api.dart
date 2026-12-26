@@ -19,21 +19,19 @@ class HistoryApi {
     );
   }
 
-  Future<List<TableHistoryModel>> getHistoriesByTable({
-    required String tableId,
-    DateTime? startTime,
-    DateTime? endTime,
+  /// 매장 전체 히스토리 중 아웃 시각이 [startTime]~[endTime]인 것.
+  Future<List<TableHistoryModel>> getHistoriesByCompany({
+    required String companyId,
+    required DateTime startTime,
+    required DateTime endTime,
   }) async {
-    final end = endTime ?? DateTime.now();
-    final start = startTime ?? end.subtract(const Duration(hours: 3));
-    final url = Uri.parse('${ApiClient.baseUrl}/tables/${tableId}/histories')
+    final url = Uri.parse('${ApiClient.baseUrl}/companies/$companyId/histories')
         .replace(
           queryParameters: {
-            'start_time': start.toUtc().toIso8601String(),
-            'end_time': end.toUtc().toIso8601String(),
+            'start_time': startTime.toUtc().toIso8601String(),
+            'end_time': endTime.toUtc().toIso8601String(),
           },
         );
-    // schema는 귀찮고 path parameter로 넣자니 인코딩이 불안해서 query parameter로 해결
 
     final response = await http.get(url, headers: await firebaseAuthHeaders());
 

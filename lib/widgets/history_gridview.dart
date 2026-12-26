@@ -1,11 +1,9 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:tablebid/methods/natural_sort.dart';
 import 'package:tablebid/models/table_history_model.dart';
 import 'package:tablebid/models/table_model.dart';
 import 'package:tablebid/screens/reregister_screen.dart';
-import 'package:tablebid/services/history_api.dart';
 import 'package:tablebid/services/table_history_purchase_api.dart';
 import 'package:tablebid/services/text_purchase_api.dart';
 import 'package:tablebid/widgets/price_formatter.dart';
@@ -13,6 +11,8 @@ import 'package:tablebid/widgets/price_formatter.dart';
 class HistoryGridView extends StatelessWidget {
   final List<TableModel> tables;
   final String companyId;
+  // 조회 기간 내 히스토리, 테이블 ID별 (HistoryScreen에서 한 번에 불러옴)
+  final Map<String, List<TableHistoryModel>> historiesByTable;
   final DateTime startTime;
   final DateTime endTime;
 
@@ -20,6 +20,7 @@ class HistoryGridView extends StatelessWidget {
     super.key,
     required this.tables,
     required this.companyId,
+    required this.historiesByTable,
     required this.startTime,
     required this.endTime,
   });
@@ -46,40 +47,71 @@ class HistoryGridView extends StatelessWidget {
         crossAxisSpacing: 10,
       ),
       itemCount: tables.length,
-      itemBuilder: (context, index) => GestureDetector(
-        onTap: () =>
-            _showHistoryBottomSheet(context, tables[index], tables[index].id),
-        child: Card(
-          color: Colors.white,
-          child: Center(
-            child: Text(
-              tables[index].tablename,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Colors.black,
-              ),
+      itemBuilder: (context, index) {
+        final table = tables[index];
+        final histories = historiesByTable[table.id] ?? const [];
+        final hasHistory = histories.isNotEmpty;
+        return GestureDetector(
+          onTap: () => _showHistoryBottomSheet(context, table, histories),
+          child: Card(
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            // 히스토리 있으면 이동 화면의 이동 가능 색, 없으면 회색
+            color: hasHistory
+                ? const Color.fromARGB(255, 196, 210, 248)
+                : Colors.grey[300],
+            child: Stack(
+              children: [
+                Center(
+                  child: Text(
+                    table.tablename,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: hasHistory ? Colors.black : Colors.grey[600],
+                    ),
+                  ),
+                ),
+                if (hasHistory)
+                  Positioned(
+                    top: 8,
+                    right: 10,
+                    child: Text(
+                      '${histories.length}',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
   void _showHistoryBottomSheet(
     BuildContext context,
     TableModel table,
-    String tableId,
+    List<TableHistoryModel> histories,
   ) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true, // 높이 조절 가능하게 설정
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(50)),
       builder: (context) => Container(
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(50), color: Colors.grey.shade200),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(50),
+          color: Colors.grey.shade200,
+        ),
         height: MediaQuery.of(context).size.height * 0.9, // 화면의 90% 채움
         padding: const EdgeInsets.all(20),
-        
+
         child: Column(
           children: [
             Text(
@@ -89,32 +121,16 @@ class HistoryGridView extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               '${DateFormat('MM/dd HH:mm').format(startTime.toLocal())} ~ ${DateFormat('MM/dd HH:mm').format(endTime.toLocal())}',
-              style: const TextStyle(fontSize: 13, color: Colors.black, fontWeight: FontWeight.bold),
+              style: const TextStyle(
+                fontSize: 13,
+                color: Colors.black,
+                fontWeight: FontWeight.bold,
+              ),
             ),
-            SizedBox(height:12),
+            SizedBox(height: 12),
             Expanded(
-              child: FutureBuilder<List<TableHistoryModel>>(
-                future: HistoryApi().getHistoriesByTable(
-                  tableId: tableId,
-                  startTime: startTime,
-                  endTime: endTime,
-                ),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Scaffold(
-                      body: Center(child: CupertinoActivityIndicator()),
-                    );
-                  }
-                  if (snapshot.hasError) {
-                    return Scaffold(
-                      appBar: AppBar(title: const Text('테이블별 히스토리')),
-                      body: Center(
-                        child: Text('테이블별 히스토리 로딩 실패: ${snapshot.error}'),
-                      ),
-                    );
-                  }
-
-                  final histories = [...snapshot.data ?? []];
+              child: Builder(
+                builder: (context) {
                   if (histories.isEmpty) {
                     return Center(child: Text('히스토리가 없습니다.'));
                   }
