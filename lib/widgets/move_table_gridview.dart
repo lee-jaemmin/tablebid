@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:tablebid/methods/natural_sort.dart';
 import 'package:tablebid/models/table_model.dart';
 import 'package:tablebid/services/table_api.dart';
+import 'package:tablebid/widgets/table_card.dart';
 
 class MoveTableGridView extends StatelessWidget {
   final String companyId;
@@ -19,40 +20,52 @@ class MoveTableGridView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    tables.sort((a, b)=>naturalSortCompare(a.tablename, b.tablename));
+    tables.sort((a, b) => naturalSortCompare(a.tablename, b.tablename));
+    final orientation = MediaQuery.of(context).orientation;
+    final now = DateTime.now();
     return GridView.builder(
       padding: const EdgeInsets.all(10),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 3,
+        childAspectRatio: orientation == Orientation.landscape ? 1.2 : 1.0,
         mainAxisSpacing: 10,
         crossAxisSpacing: 10,
       ),
       itemCount: tables.length,
       itemBuilder: (context, index) {
         final targetTable = tables[index];
-        bool isAvailable = targetTable.status == 'available';
+        // 홈 화면과 같은 카드. 사용 중·예약 확정·자기 자신으로는 옮기지 않는다
+        // (서버 move_table도 inuse, is_reserved를 거부한다).
+        final blockedReason = targetTable.id == fromTable.id
+            ? '현재 테이블입니다.'
+            : targetTable.status == 'inuse'
+            ? '사용 중인 테이블로는 이동할 수 없습니다.'
+            : targetTable.isReserved
+            ? '예약 확정된 테이블로는 이동할 수 없습니다.'
+            : null;
 
-        return GestureDetector(
-          onTap: isAvailable ? () => _confirmMove(context, targetTable) : null,
-          child: Card(
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-              // 사용 중이면 회색, 이동 가능하면 파란색
-            color: isAvailable
-                ? const Color.fromARGB(255, 196, 210, 248)
-                : Colors.grey[300],
-            child: Center(
-              child: Text(
-                targetTable.tablename,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: isAvailable ? Colors.black : Colors.grey[600],
-                ),
-              ),
-            ),
-          ),
+        return TableCard(
+          table: targetTable,
+          companyId: companyId,
+          visibleFields: const [],
+          userId: userId,
+          userName: '',
+          now: now,
+          reservedAt: targetTable.reservedAt,
+          onTap: () {
+            if (blockedReason != null) {
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(
+                  SnackBar(
+                    content: Text(blockedReason),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              return;
+            }
+            _confirmMove(context, targetTable);
+          },
         );
       },
     );
@@ -71,18 +84,13 @@ class MoveTableGridView extends StatelessWidget {
             children: [
               Expanded(
                 child: ElevatedButton(
-                  
                   onPressed: () => Navigator.pop(context),
-                  child: const Text(
-                    '취소',
-                  
-                  ),
+                  child: const Text('취소'),
                 ),
               ),
               SizedBox(width: 12),
               Expanded(
-                child:OutlinedButton(
-                  
+                child: OutlinedButton(
                   onPressed: () async {
                     showDialog(
                       context: context,
@@ -91,7 +99,10 @@ class MoveTableGridView extends StatelessWidget {
                           const Center(child: CupertinoActivityIndicator()),
                     );
                     try {
-                      await TableApi().moveTable(fromTableId: fromTable.id, toTableId: targetTable.id);
+                      await TableApi().moveTable(
+                        fromTableId: fromTable.id,
+                        toTableId: targetTable.id,
+                      );
                       if (context.mounted) {
                         Navigator.pop(context); // 프로그레스바 닫기
                         Navigator.pop(context); // 다이얼로그 닫기
@@ -103,7 +114,7 @@ class MoveTableGridView extends StatelessWidget {
                       if (context.mounted) {
                         Navigator.pop(context); // 프로그레스바 닫기
                         Navigator.pop(context); // 다이얼로그 닫기
-                
+
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text('이동 중 오류 발생: $e'),
@@ -113,12 +124,7 @@ class MoveTableGridView extends StatelessWidget {
                       }
                     }
                   },
-                  child: const Text(
-                    '이동 확정',
-                    style: TextStyle(
-                      
-                    ),
-                  ),
+                  child: const Text('이동 확정', style: TextStyle()),
                 ),
               ),
             ],

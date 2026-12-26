@@ -12,15 +12,18 @@ class TableCard extends StatelessWidget {
   final String userName;
   final DateTime now;
   final DateTime? reservedAt;
+  // 없으면 정보 창(InformationWindow)을 연다. 이동 화면처럼 다른 동작이 필요할 때만 넘긴다.
+  final VoidCallback? onTap;
 
   TableCard({
     required this.table,
     required this.companyId,
     required this.visibleFields,
     required this.userId,
-    required this. userName,
+    required this.userName,
     required this.now,
     this.reservedAt,
+    this.onTap,
   });
 
   String _getRemainingTimerText(DateTime? timerEndAt, DateTime now) {
@@ -43,21 +46,25 @@ class TableCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final purchasesText = table.purchaseSummary == null ? null : table.purchaseSummary!.join(", ");
+    final purchasesText = table.purchaseSummary == null
+        ? null
+        : table.purchaseSummary!.join(", ");
     final isInUse = table.status == 'inuse';
     final isPassed = table.timerEndAt?.difference(now).isNegative ?? false;
     return GestureDetector(
-      onTap: () {
-        showDialog(
-          context: context,
-          builder: (context) => InformationWindow(
-            companyId: companyId,
-            table: table,
-            userId: userId,
-            userName: userName,
-          ),
-        );
-      },
+      onTap:
+          onTap ??
+          () {
+            showDialog(
+              context: context,
+              builder: (context) => InformationWindow(
+                companyId: companyId,
+                table: table,
+                userId: userId,
+                userName: userName,
+              ),
+            );
+          },
       child: Container(
         decoration: BoxDecoration(
           color: isPassed
@@ -94,22 +101,17 @@ class TableCard extends StatelessWidget {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    if (purchasesText != null)
-                      const SizedBox(
-                        height: 5,
-                      ),
+                    if (purchasesText != null) const SizedBox(height: 5),
                     ...visibleFields
                         .map((field) => _fieldText(field, purchasesText ?? ''))
                         .where((text) => text.isNotEmpty)
                         .map(
                           (text) => Text(
                             text,
-                            style: TextStyle(
-                              color: Colors.black,
-                            ),
+                            style: TextStyle(color: Colors.black),
                             textAlign: TextAlign.center,
                             maxLines: 1,
-                             overflow: TextOverflow.ellipsis,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                   ],
@@ -125,10 +127,12 @@ class TableCard extends StatelessWidget {
                     horizontal: 4,
                     vertical: 2,
                   ),
-                 
+
                   child: Text(
                     table.registeredAt != null
-                        ? DateFormat('HH:mm').format(table.registeredAt!.toLocal())
+                        ? DateFormat(
+                            'HH:mm',
+                          ).format(table.registeredAt!.toLocal())
                         : '등록 시간 없음.',
                     style: const TextStyle(
                       color: Colors.black,
@@ -149,9 +153,7 @@ class TableCard extends StatelessWidget {
                   ),
                   child: Text(
                     reservedAt != null
-                        ?'예약 확정 ${DateFormat(
-                            'HH:mm',
-                          ).format(reservedAt!.toLocal())}'
+                        ? '예약 확정 ${DateFormat('HH:mm').format(reservedAt!.toLocal())}'
                         : '예약 시간 없음.',
                     style: const TextStyle(
                       color: Colors.pink,
@@ -170,7 +172,7 @@ class TableCard extends StatelessWidget {
                     horizontal: 4,
                     vertical: 2,
                   ),
-             
+
                   child: Text(
                     "⏰${_getRemainingTimerText(table.timerEndAt, now)}",
                     style: const TextStyle(
