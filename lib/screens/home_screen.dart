@@ -547,15 +547,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           ),
                           Gaps.v4(context),
                         ],
-                        SidebarMenu(
-                          icon: Icons.restaurant_menu,
-                          name: '메뉴 관리',
-                          onTapFunc: () {
-                            Navigator.pop(context);
-                            context.pushNamed('menuManagement');
-                          },
-                        ),
-                        Gaps.v4(context),
+                        // SidebarMenu(
+                        //   icon: Icons.restaurant_menu,
+                        //   name: '메뉴 관리',
+                        //   onTapFunc: () {
+                        //     Navigator.pop(context);
+                        //     context.pushNamed('menuManagement');
+                        //   },
+                        // ),
+                        // Gaps.v4(context),
                       ],
 
                       SidebarMenu(
