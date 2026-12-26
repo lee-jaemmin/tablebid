@@ -33,6 +33,18 @@ import 'package:tablebid/services/user_api.dart';
 
 UserModel? _workerUser;
 
+/// 홈 화면이 불러온 직원 정보를 라우터에도 저장한다.
+/// 앱 시작 시 스플래시('/')가 HomeScreen을 바로 그려서 /worker redirect를 거치지 않기 때문에,
+/// 이게 없으면 처음 여는 하위 화면(구매·이동 등)에서 사용자 조회를 한 번 더 기다린다.
+/// 조건은 redirect와 같다. 직원이 아니면 저장하지 않는다.
+void cacheWorkerUser(UserModel user) {
+  final isWorker =
+      user.role != null &&
+      user.role != 'customer' &&
+      (user.companyId ?? '').trim().isNotEmpty;
+  _workerUser = isWorker ? user : null;
+}
+
 final GoRouter appRouter = GoRouter(
   redirect: (context, state) async {
     final path = state.uri.path;
@@ -48,6 +60,34 @@ final GoRouter appRouter = GoRouter(
       return '/signup';
     }
 
+    /// extra 핸들링
+    String? checkExtra() {
+      // 이동 화면
+      if (path == '/worker/moveScreen' && state.extra is! TableModel) {
+        return '/worker';
+      }
+      // 구매 화면
+      if (path == '/worker/purchaseScreen') {
+        final extra = state.extra;
+        if (extra is! Map<String, dynamic> ||
+            extra['tableId'] is! String ||
+            extra['tableName'] is! String) {
+          return '/worker';
+        }
+      }
+      return null;
+    }
+
+    // 하위 화면(구매·이동 등)은 이미 확인한 같은 계정이면 서버 조회를 건너뛴다(화면 진입 지연 방지).
+    // 직원 홈(/worker)으로 갈 때는 항상 다시 조회해 역할·매장 변경을 반영한다.
+    // 데이터 권한은 서버가 요청마다 검사한다.
+    final cachedUser = _workerUser;
+    if (path != '/worker' &&
+        cachedUser != null &&
+        cachedUser.id == firebaseUser.uid) {
+      return checkExtra();
+    }
+
     try {
       final user = await UserApi().getUser(firebaseUser.uid);
       if (user.role == null ||
@@ -57,21 +97,8 @@ final GoRouter appRouter = GoRouter(
         return '/customer';
       }
 
-      /// extra 핸들링
-      // 이동 화면
-      if (state.uri.path == '/worker/moveScreen' &&
-          state.extra is! TableModel) {
-        return '/worker';
-      }
-      // 구매 화면
-      if (state.uri.path == '/worker/purchaseScreen') {
-        final extra = state.extra;
-        if (extra is! Map<String, dynamic> ||
-            extra['tableId'] is! String ||
-            extra['tableName'] is! String) {
-          return '/worker';
-        }
-      }
+      final extraRedirect = checkExtra();
+      if (extraRedirect != null) return extraRedirect;
       _workerUser = user;
       return null;
     } catch (_) {

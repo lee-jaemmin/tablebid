@@ -15,6 +15,7 @@ import 'package:tablebid/models/table_model.dart';
 import 'package:tablebid/models/user_model.dart';
 import 'package:tablebid/models/web_socket_event.dart';
 import 'package:tablebid/route/route_names.dart';
+import 'package:tablebid/route/routes.dart' show cacheWorkerUser;
 import 'package:tablebid/screens/chat_room_list_screen.dart';
 import 'package:tablebid/screens/company_entry_screen.dart';
 import 'package:tablebid/screens/login_screen.dart';
@@ -69,6 +70,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         return;
       }
       final user = await UserApi().getUser(currentUser.uid);
+      cacheWorkerUser(user);
       final companyId = user.companyId?.trim();
       if (companyId == null) {
         Navigator.pushAndRemoveUntil(
@@ -262,6 +264,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final company = result[0] as CompanyModel;
       final tables = result[1] as List<TableModel>;
       final user = result[2] as UserModel;
+      cacheWorkerUser(user);
       setState(() {
         _company = company;
         _setTables(tables);
