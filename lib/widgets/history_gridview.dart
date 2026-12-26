@@ -4,7 +4,7 @@ import 'package:tablebid/methods/natural_sort.dart';
 import 'package:tablebid/models/table_history_model.dart';
 import 'package:tablebid/models/table_model.dart';
 import 'package:tablebid/screens/reregister_screen.dart';
-import 'package:tablebid/services/table_history_purchase_api.dart';
+// import 'package:tablebid/services/table_history_purchase_api.dart'; // 메뉴 구매 조회(현재 미사용)
 import 'package:tablebid/services/text_purchase_api.dart';
 import 'package:tablebid/widgets/price_formatter.dart';
 
@@ -146,67 +146,59 @@ class HistoryGridView extends StatelessWidget {
                           title: Text(
                             '손님: ${history.customerName} (${history.persons}명)',
                           ),
+                          // 메뉴 구매(포스기식, TableHistoryPurchaseApi)는 지금 쓰지 않아 조회하지 않는다.
+                          // 다시 쓰게 되면 getHpByHistory를 Future.wait로 같이 불러 purchaseItems 앞에 붙인다.
                           subtitle: FutureBuilder(
-                            future: TableHistoryPurchaseApi().getHpByHistory(
-                              history.id,
-                            ),
-                            builder: (context, snapshot) {
-                              final menuPurchases = snapshot.data ?? [];
-                              return FutureBuilder(
-                                future: TextPurchaseApi().getByHistory(
-                                  history.id,
+                            future: TextPurchaseApi().getByHistory(history.id),
+                            builder: (context, textSnapshot) {
+                              final textPurchases = textSnapshot.data ?? [];
+                              final purchaseItems = [
+                                // ...menuPurchases.map(
+                                //   (purchase) => purchase.itemName,
+                                // ),
+                                ...textPurchases.map(
+                                  (purchase) =>
+                                      '${purchase.description} (${formatPrice(purchase.price)})',
                                 ),
-                                builder: (context, textSnapshot) {
-                                  final textPurchases = textSnapshot.data ?? [];
-                                  final purchaseItems = [
-                                    ...menuPurchases.map(
-                                      (purchase) => purchase.itemName,
+                              ];
+                              final purchaseText = purchaseItems.isEmpty
+                                  ? '없음'
+                                  : purchaseItems.join(', ');
+                              return Text.rich(
+                                TextSpan(
+                                  children: [
+                                    const TextSpan(
+                                      text: '구매 목록\n',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
-                                    ...textPurchases.map(
-                                      (purchase) =>
-                                          '${purchase.description} (${formatPrice(purchase.price)})',
+                                    TextSpan(text: '$purchaseText\n'),
+                                    const TextSpan(
+                                      text: '전화 번호\n',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
-                                  ];
-                                  final purchaseText = purchaseItems.isEmpty
-                                      ? '없음'
-                                      : purchaseItems.join(', ');
-                                  return Text.rich(
                                     TextSpan(
-                                      children: [
-                                        const TextSpan(
-                                          text: '구매 목록\n',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                        TextSpan(text: '$purchaseText\n'),
-                                        const TextSpan(
-                                          text: '전화 번호\n',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                        TextSpan(
-                                          text: '${history.customerPhone}\n',
-                                        ),
-                                        const TextSpan(
-                                          text: '아웃 스태프\n',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                        TextSpan(text: '${history.userName}\n'),
-                                        const TextSpan(
-                                          text: '비고\n',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                        TextSpan(text: '${history.remark}'),
-                                      ],
+                                      text: '${history.customerPhone}\n',
                                     ),
-                                  );
-                                },
+                                    const TextSpan(
+                                      text: '아웃 스태프\n',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    TextSpan(text: '${history.userName}\n'),
+                                    const TextSpan(
+                                      text: '비고\n',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    TextSpan(text: '${history.remark}'),
+                                  ],
+                                ),
                               );
                             },
                           ),
