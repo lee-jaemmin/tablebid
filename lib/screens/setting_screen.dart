@@ -44,7 +44,8 @@ class _SettingScreenState extends State<SettingScreen> {
   bool _companyLoadFailed = false;
   bool _magicPassOn = false;
   int? _magicPassQuantity; // null = 미설정
-  bool _savingMagicPass = false;
+  // 회사 설정 저장 중 잠금(중복 조작 방지).
+  bool _savingCompany = false;
 
   @override
   void initState() {
@@ -89,11 +90,11 @@ class _SettingScreenState extends State<SettingScreen> {
   // 저장 중에는 잠그고, 성공하면 응답 값으로, 실패하면 이전 값으로 되돌린다.
   Future<void> _saveMagicPass({bool? on, ({int? value})? quantity}) async {
     final companyId = _currentUser.companyId;
-    if (_savingMagicPass || companyId == null) return;
+    if (_savingCompany || companyId == null) return;
     final previousOn = _magicPassOn;
     final previousQuantity = _magicPassQuantity;
     setState(() {
-      _savingMagicPass = true;
+      _savingCompany = true;
       if (on != null) _magicPassOn = on;
       if (quantity != null) _magicPassQuantity = quantity.value;
     });
@@ -111,7 +112,7 @@ class _SettingScreenState extends State<SettingScreen> {
       if (!mounted) return;
       setState(() {
         _applyMagicPass(company);
-        _savingMagicPass = false;
+        _savingCompany = false;
       });
       ScaffoldMessenger.of(
         context,
@@ -122,7 +123,7 @@ class _SettingScreenState extends State<SettingScreen> {
       setState(() {
         _magicPassOn = previousOn;
         _magicPassQuantity = previousQuantity;
-        _savingMagicPass = false;
+        _savingCompany = false;
       });
       final text = e.toString();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -154,7 +155,6 @@ class _SettingScreenState extends State<SettingScreen> {
           keyboardType: TextInputType.number,
           // 0 이상의 정수만. 비워서 저장하면 수량 미설정(null).
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          
         ),
         actions: [
           Row(
@@ -222,9 +222,7 @@ class _SettingScreenState extends State<SettingScreen> {
         secondary: const Icon(Icons.auto_awesome, size: 18),
         title: const Text('매직패스 사용'),
         value: _magicPassOn,
-        onChanged: _savingMagicPass
-            ? null
-            : (value) => _saveMagicPass(on: value),
+        onChanged: _savingCompany ? null : (value) => _saveMagicPass(on: value),
       ),
       Divider(height: 1, color: Colors.grey.shade100),
       ListTile(
@@ -240,7 +238,7 @@ class _SettingScreenState extends State<SettingScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [Text(quantityText), const Icon(Icons.chevron_right)],
         ),
-        enabled: !_savingMagicPass,
+        enabled: !_savingCompany,
         onTap: () => _showMagicPassQuantityDialog(context),
       ),
     ];

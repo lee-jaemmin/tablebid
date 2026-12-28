@@ -1,4 +1,5 @@
 import 'package:tablebid/methods/all_tab_preference.dart';
+import 'package:tablebid/methods/deposit_settings.dart';
 import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -47,6 +48,9 @@ class _ReservationScreenState extends State<ReservationScreen> {
   bool _autoShift = false;
   // 입찰 마감 사용(companies.is_bid_end). false면 마감 시각·자동 수락이 적용되지 않는다.
   bool _isBidEnd = true;
+  // 예약금 사용 / 비율(0~100 %, null = 미설정). 꺼도 비율은 서버에 남는다.
+  bool _isDeposit = false;
+  int? _depositRatio;
   bool _isManager = false;
 
   static const _weekdayLabels = ['월', '화', '수', '목', '금', '토', '일'];
@@ -119,6 +123,8 @@ class _ReservationScreenState extends State<ReservationScreen> {
         _autoAllow = company.autoAllow;
         _autoShift = company.autoShift;
         _isBidEnd = company.isBidEnd;
+        _isDeposit = company.isDeposit;
+        _depositRatio = company.depositRatio;
         _bidDaysLoaded = true;
       });
     } catch (e) {
@@ -224,6 +230,8 @@ class _ReservationScreenState extends State<ReservationScreen> {
     final canEditBidDays =
         widget.userRole == 'owner' || widget.userRole == 'admin';
     final showWeekdays = _bidDaysLoaded && canEditBidDays;
+    // 두 번째 탭(예약금 및 수락 방식)은 owner/admin에게만.
+    final showDepositTab = showWeekdays && _isManager;
     final selectedWeekdays = {..._bidWeekdays};
     var savingAutoSetting = false;
     String? autoSettingError;
@@ -248,160 +256,228 @@ class _ReservationScreenState extends State<ReservationScreen> {
               });
             }
 
-            return Container(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(context).height * 0.9,
+            // 탭 1: 예약 요일 및 시간 설정 (운영 요일 → 항상 예약받기 → 마감 시간)
+            final scheduleTab = SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (showWeekdays) ...[
+                    const Text(
+                      '매장 운영 요일',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        for (var day = 1; day <= 7; day++) ...[
+                          if (day > 1) const SizedBox(width: 6),
+                          Expanded(
+                            child: _weekdayButton(
+                              label: _weekdayLabels[day - 1],
+                              selected: selectedWeekdays.contains(day),
+                              primary: primary,
+                              onTap: () => setSheetState(() {
+                                if (!selectedWeekdays.remove(day)) {
+                                  selectedWeekdays.add(day);
+                                }
+                              }),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  // '항상 예약받기' = is_bid_end의 반대. 켜면 is_bid_end=false(마감 없음).
+                  // owner/admin만 조작. 다른 직원에게는 상태만 보인다.
+                  _autoSettingTile(
+                    title: '항상 예약받기',
+                    description: '마감 시간 없이 언제든 예약을 받습니다.',
+                    value: !_isBidEnd,
+                    saving: savingAutoSetting || !_isManager,
+                    onChanged: (alwaysOpen) =>
+                        saveToggle(() => _saveIsBidEnd(!alwaysOpen)),
+                  ),
+                  // 항상 예약받기를 켜면 마감 시간은 보이지 않는다.
+                  if (_isBidEnd) ...[
+                    const SizedBox(height: 16),
+                    const Text(
+                      '예약 마감 시간',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    SizedBox(
+                      height: _bidEndPickerHeight,
+                      child: CupertinoDatePicker(
+                        mode: CupertinoDatePickerMode.time,
+                        initialDateTime: selectedDateTime,
+                        onDateTimeChanged: (DateTime newDateTime) {
+                          selectedDateTime = newDateTime;
+                        },
+                      ),
+                    ),
+                  ],
+                ],
               ),
+            );
+
+            // 탭 2: 예약금 및 수락 방식 (자동 노쇼 → 자동 수락 → 예약금 → 비율). owner/admin만.
+            final depositTab = SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _autoSettingTile(
+                    title: '자동 노쇼 처리',
+                    description:
+                        '예약이 확정된 손님이 10분이 지나도 입장하지 않으면 자동으로 노쇼 처리하고 같은 테이블의 다음 최고 입찰을 확정합니다.\n예약금이 없는 매장에 추천합니다.',
+                    value: _autoShift,
+                    saving: savingAutoSetting,
+                    onChanged: (value) =>
+                        saveToggle(() => _saveAutoSetting(autoShift: value)),
+                  ),
+                  // 항상 예약받기를 켜면 마감이 없어 자동 수락은 보이지 않는다.
+                  if (_isBidEnd)
+                    _autoSettingTile(
+                      title: '자동 수락',
+                      description: '설정된 예약 마감 시간에 테이블별 최고 입찰을 자동으로 확정합니다.',
+                      value: _autoAllow,
+                      saving: savingAutoSetting,
+                      onChanged: (value) =>
+                          saveToggle(() => _saveAutoSetting(autoAllow: value)),
+                    ),
+                  // 꺼도 저장된 비율은 지우지 않는다(스위치 값만 보낸다).
+                  _autoSettingTile(
+                    title: '예약금 사용',
+                    description: '예약 확정 시 SLIP이 10분 이내 입금 안내 알림톡을 발송해드립니다.',
+                    value: _isDeposit,
+                    saving: savingAutoSetting,
+                    onChanged: (value) =>
+                        saveToggle(() => _saveDeposit(on: value)),
+                  ),
+                  // 예약금을 끄면 비율은 보이지 않는다.
+                  if (_isDeposit)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      title: const Text(
+                        '예약금 비율',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      subtitle: Text(
+                        _depositRatio == null
+                            ? '비율이 설정되지 않았습니다.'
+                            : '예약 금액의 $_depositRatio%',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _depositRatio == null ? '미설정' : '$_depositRatio%',
+                          ),
+                          const Icon(Icons.chevron_right),
+                        ],
+                      ),
+                      enabled: !savingAutoSetting,
+                      onTap: () async {
+                        final ratio = await showDepositRatioDialog(
+                          context,
+                          _depositRatio,
+                        );
+                        if (ratio == null || ratio.value == _depositRatio) {
+                          return;
+                        }
+                        await saveToggle(() => _saveDeposit(ratio: ratio));
+                      },
+                    ),
+                ],
+              ),
+            );
+
+            return Container(
+              height: MediaQuery.sizeOf(context).height * 0.7,
               child: Material(
                 borderRadius: BorderRadius.circular(50),
                 color: CupertinoColors.systemBackground.resolveFrom(context),
                 child: SafeArea(
                   top: false,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.all(16.0),
-                        child: Text(
-                          '테이블 예약 설정',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w600,
+                  child: DefaultTabController(
+                    length: showDepositTab ? 2 : 1,
+                    child: Column(
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.all(16.0),
+                          child: Text(
+                            '테이블 예약 설정',
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
-                      ),
-                      Flexible(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                        // 히스토리 조회 기간 시트와 같은 탭. 관리자가 아니면 탭 없이 첫 화면만.
+                        if (showDepositTab)
+                          const TabBar(
+                            dividerColor: Colors.transparent,
+                            indicatorSize: TabBarIndicatorSize.tab,
+                            // 탭 이름이 길어 좌우 여백을 줄인다(작은 화면에서 잘림 방지).
+                            labelPadding: EdgeInsets.symmetric(horizontal: 4),
+                            tabs: [
+                              Tab(text: '예약 요일 및 시간 설정'),
+                              Tab(text: '예약금 및 수락 방식'),
+                            ],
+                          ),
+                        Expanded(
+                          child: showDepositTab
+                              ? TabBarView(children: [scheduleTab, depositTab])
+                              : scheduleTab,
+                        ),
+                        // 스위치 저장 오류는 어느 탭에서든 보이게 아래에 둔다.
+                        if (autoSettingError != null)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                            child: Text(
+                              autoSettingError!,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Colors.red,
+                              ),
+                            ),
+                          ),
+                        Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Row(
                             children: [
-                              // 순서: 운영 요일 → 자동 노쇼 → 입찰 마감 사용 → 자동 수락 → 마감 시간
-                              if (showWeekdays) ...[
-                                const Text(
-                                  '매장 운영 요일',
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Row(
-                                  children: [
-                                    for (var day = 1; day <= 7; day++) ...[
-                                      if (day > 1) const SizedBox(width: 6),
-                                      Expanded(
-                                        child: _weekdayButton(
-                                          label: _weekdayLabels[day - 1],
-                                          selected: selectedWeekdays.contains(
-                                            day,
-                                          ),
-                                          primary: primary,
-                                          onTap: () => setSheetState(() {
-                                            if (!selectedWeekdays.remove(day)) {
-                                              selectedWeekdays.add(day);
-                                            }
-                                          }),
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                              ],
-                              if (showWeekdays && _isManager)
-                                _autoSettingTile(
-                                  title: '자동 노쇼 처리',
-                                  description:
-                                      '예약이 확정된 손님이 10분이 지나도 입장하지 않으면 자동으로 노쇼 처리하고 같은 테이블의 다음 최고 입찰을 확정합니다.\n예약금이 없는 매장에 추천합니다.',
-                                  value: _autoShift,
-                                  saving: savingAutoSetting,
-                                  onChanged: (value) => saveToggle(
-                                    () => _saveAutoSetting(autoShift: value),
-                                  ),
-                                ),
-                              // '항상 예약받기' = is_bid_end의 반대. 켜면 is_bid_end=false(마감 없음).
-                              // owner/admin만 조작. 다른 직원에게는 상태만 보인다.
-                              _autoSettingTile(
-                                title: '항상 예약받기',
-                                description: '마감 시간 없이 언제든 예약을 받습니다.',
-                                value: !_isBidEnd,
-                                saving: savingAutoSetting || !_isManager,
-                                onChanged: (alwaysOpen) => saveToggle(
-                                  () => _saveIsBidEnd(!alwaysOpen),
+                              Expanded(
+                                child: ElevatedButton(
+                                  onPressed: () => Navigator.pop(context),
+                                  child: const Text('취소'),
                                 ),
                               ),
-                              // 항상 예약받기를 켜면 자동 수락과 그 아래(안내 문구·마감 시간)는 보이지 않는다.
-                              if (_isBidEnd && showWeekdays && _isManager)
-                                _autoSettingTile(
-                                  title: '자동 수락',
-                                  description:
-                                      '설정된 예약 마감 시간에 테이블별 최고 입찰을 자동으로 확정합니다.',
-                                  value: _autoAllow,
-                                  saving: savingAutoSetting,
-                                  onChanged: (value) => saveToggle(
-                                    () => _saveAutoSetting(autoAllow: value),
-                                  ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: OutlinedButton(
+                                  onPressed: () => Navigator.pop(context, (
+                                    time: _isBidEnd ? selectedDateTime : null,
+                                  )),
+                                  child: const Text('확인'),
                                 ),
-                              // 저장 오류는 끈 상태에서도 보여준다.
-                              if (autoSettingError != null ||
-                                  (_isBidEnd && _isManager && showWeekdays))
-                                Text(
-                                  autoSettingError ?? '',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: autoSettingError == null
-                                        ? Colors.grey.shade600
-                                        : Colors.red,
-                                  ),
-                                ),
-                              if (_isBidEnd) ...[
-                                const SizedBox(height: 16),
-                                const Text(
-                                  '예약 마감 시간',
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                SizedBox(
-                                  height: _bidEndPickerHeight,
-                                  child: CupertinoDatePicker(
-                                    mode: CupertinoDatePickerMode.time,
-                                    initialDateTime: selectedDateTime,
-                                    onDateTimeChanged: (DateTime newDateTime) {
-                                      selectedDateTime = newDateTime;
-                                    },
-                                  ),
-                                ),
-                              ],
+                              ),
                             ],
                           ),
                         ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: ElevatedButton(
-                                onPressed: () => Navigator.pop(context),
-                                child: const Text('취소'),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: OutlinedButton(
-                                onPressed: () => Navigator.pop(context, (
-                                  time: _isBidEnd ? selectedDateTime : null,
-                                )),
-                                child: const Text('확인'),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -541,6 +617,43 @@ class _ReservationScreenState extends State<ReservationScreen> {
     }
   }
 
+  // 예약금 설정 저장. 바꿀 값만 보낸다(ratio를 주지 않으면 비율은 유지).
+  // 실패하면 이전 값으로 되돌리고 에러 문구를 돌려준다.
+  Future<String?> _saveDeposit({bool? on, ({int? value})? ratio}) async {
+    final previousOn = _isDeposit;
+    final previousRatio = _depositRatio;
+    setState(() {
+      if (on != null) _isDeposit = on;
+      if (ratio != null) _depositRatio = ratio.value;
+    });
+    final result = await saveDepositSettings(
+      previousOn: previousOn,
+      previousRatio: previousRatio,
+      on: on,
+      ratio: ratio,
+      update: ({isDeposit, depositRatio}) => CompanyApi().updateCompany(
+        widget.companyId,
+        isDeposit: isDeposit,
+        depositRatio: depositRatio,
+      ),
+    );
+    if (mounted) {
+      setState(() {
+        _isDeposit = result.isDeposit;
+        _depositRatio = result.depositRatio;
+      });
+    }
+    final error = result.error;
+    if (error == null) return null;
+    print('예약금 설정 저장 실패: $error');
+    final text = error.toString();
+    return text.contains('403')
+        ? '관리자만 변경할 수 있습니다.'
+        : text.contains('422')
+        ? '비율은 0~100 사이 정수로 입력해주세요.'
+        : '설정을 저장하지 못했습니다. 다시 시도해주세요.';
+  }
+
   // 토글은 바로 저장한다. 실패하면 이전 값으로 되돌리고 에러 문구를 돌려준다.
   Future<String?> _saveAutoSetting({bool? autoAllow, bool? autoShift}) async {
     final previousAllow = _autoAllow;
@@ -647,7 +760,27 @@ class _ReservationScreenState extends State<ReservationScreen> {
           width: double.infinity,
           height: 55,
           child: ElevatedButton(
-            onPressed: () => _showCupertinoTimerPicker(context),
+            onPressed: () {
+              // 예약 설정은 owner/admin만. 일반 직원은 열지 않고 안내만 한다.
+              final isManager =
+                  widget.userRole == 'owner' || widget.userRole == 'admin';
+              if (!isManager) {
+                ScaffoldMessenger.of(context)
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        '관리자 이상만 접근 가능한 권한입니다.',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                      backgroundColor: Colors.black,
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                return;
+              }
+              _showCupertinoTimerPicker(context);
+            },
             style: ElevatedButton.styleFrom(
               backgroundColor: Theme.of(context).colorScheme.primary,
               shape: RoundedRectangleBorder(

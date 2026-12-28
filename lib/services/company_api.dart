@@ -242,6 +242,8 @@ class CompanyApi {
     bool? isBidEnd, // 입찰 마감 사용 여부. owner/admin만 가능(그 외 403)
     bool? magicPassOn,
     ({int? value})? magicPassQuantity,
+    bool? isDeposit,
+    ({int? value})? depositRatio, // 0~100. (value: null)이면 비율을 비운다
   }) async {
     final url = Uri.parse('${ApiClient.baseUrl}/companies/$companyId');
     final body = companyUpdateBody(
@@ -251,6 +253,8 @@ class CompanyApi {
       isBidEnd: isBidEnd,
       magicPassOn: magicPassOn,
       magicPassQuantity: magicPassQuantity,
+      isDeposit: isDeposit,
+      depositRatio: depositRatio,
     );
     final response = await http.patch(
       url,
@@ -299,7 +303,8 @@ class CompanyApi {
 }
 
 /// PATCH /companies/{id} 본문. 값이 null인 필드는 보내지 않는다(서버에서 기존 값 유지).
-/// 예외: magicPassQuantity는 (value: null)이면 null을 그대로 보내 수량을 비운다.
+/// 예외: magicPassQuantity·depositRatio는 (value: null)이면 null을 그대로 보내 값을 비운다.
+/// (레코드 자체를 주지 않으면 보내지 않아 유지된다.)
 Map<String, dynamic> companyUpdateBody({
   List<int>? bidDays,
   List<String>? sections,
@@ -307,6 +312,8 @@ Map<String, dynamic> companyUpdateBody({
   bool? isBidEnd,
   bool? magicPassOn,
   ({int? value})? magicPassQuantity,
+  bool? isDeposit,
+  ({int? value})? depositRatio,
 }) {
   return {
     if (isBidEnd != null) 'is_bid_end': isBidEnd,
@@ -317,5 +324,7 @@ Map<String, dynamic> companyUpdateBody({
     if (magicPassOn != null) 'magic_pass_on': magicPassOn,
     if (magicPassQuantity != null)
       'magic_pass_quantity': magicPassQuantity.value,
+    if (isDeposit != null) 'is_deposit': isDeposit,
+    if (depositRatio != null) 'deposit_ratio': depositRatio.value,
   };
 }

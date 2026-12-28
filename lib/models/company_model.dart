@@ -21,6 +21,10 @@ class CompanyModel {
   // 매직패스 사용 여부 / 수량(null = 미설정). 꺼도 수량은 서버에 그대로 남는다.
   final bool magicPassOn;
   final int? magicPassQuantity;
+  // 예약금 사용 여부 / 비율(0~100 %, null = 미설정). 꺼도 비율은 서버에 그대로 남는다.
+  // true면 예약 확정 알림톡에 "10분 이내 입금" 기한이 담긴다.
+  final bool isDeposit;
+  final int? depositRatio;
 
   CompanyModel({
     required this.id,
@@ -39,6 +43,8 @@ class CompanyModel {
     this.isBidEnd = true,
     this.magicPassOn = false,
     this.magicPassQuantity,
+    this.isDeposit = false,
+    this.depositRatio,
   });
 
   static const List<int> defaultBidDays = [1, 2, 3, 4, 5, 6, 7];
@@ -68,6 +74,9 @@ class CompanyModel {
       // 구버전 서버(필드 없음)나 null이면 꺼짐 / 미설정.
       magicPassOn: json['magic_pass_on'] == true,
       magicPassQuantity: (json['magic_pass_quantity'] as num?)?.toInt(),
+      // 구버전 서버(필드 없음)나 null이면 꺼짐 / 미설정.
+      isDeposit: json['is_deposit'] == true,
+      depositRatio: (json['deposit_ratio'] as num?)?.toInt(),
     );
   }
 }
