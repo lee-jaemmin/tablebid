@@ -16,8 +16,8 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-# 섹션 순서 직접 변경
-version: 1.0.18+19
+# 예약금, 매직패스 설정 tablebid에서 & 전체 탭 한 번에 보기
+version: 1.0.19+20
 
 environment:
   sdk: ^3.11.1
