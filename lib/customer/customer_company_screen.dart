@@ -295,6 +295,7 @@ class _CustomerCompanyScreenState extends State<CustomerCompanyScreen> {
                 child: CustomerTableGrid(
                   tables: tables,
                   onTableTap: _openTable,
+                  isBidEnd: widget.company.isBidEnd,
                 ),
               );
             }),

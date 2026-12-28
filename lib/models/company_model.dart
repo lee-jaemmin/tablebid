@@ -15,6 +15,9 @@ class CompanyModel {
   final bool autoAllow;
   // 확정 손님이 예약 시간 10분 지나도 미입장이면 자동 노쇼 처리 후 다음 입찰 자동 확정.
   final bool autoShift;
+  // 입찰 마감 사용 여부. false면 bid_end_at을 무시한다(마감 없이 예약 가능, 자동 수락도 작동 안 함).
+  // false여도 서버는 bid_end_at·auto_allow 값을 그대로 내려준다.
+  final bool isBidEnd;
 
   CompanyModel({
     required this.id,
@@ -30,6 +33,7 @@ class CompanyModel {
     this.bidDays = defaultBidDays,
     this.autoAllow = false,
     this.autoShift = false,
+    this.isBidEnd = true,
   });
 
   static const List<int> defaultBidDays = [1, 2, 3, 4, 5, 6, 7];
@@ -54,6 +58,8 @@ class CompanyModel {
       // 구버전 서버는 필드가 없으므로 false로 본다.
       autoAllow: json['auto_allow'] == true,
       autoShift: json['auto_shift'] == true,
+      // 서버 배포 전(필드 없음)이나 null이면 기존 동작(마감 사용)으로 본다.
+      isBidEnd: json['is_bid_end'] != false,
     );
   }
 }

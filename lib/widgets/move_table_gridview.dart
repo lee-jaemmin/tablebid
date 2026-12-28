@@ -1,12 +1,14 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:tablebid/methods/natural_sort.dart';
+import 'package:tablebid/methods/section_order.dart';
 import 'package:tablebid/models/table_model.dart';
 import 'package:tablebid/services/table_api.dart';
 import 'package:tablebid/widgets/table_card.dart';
 
 class MoveTableGridView extends StatelessWidget {
   final String companyId;
+  // 정렬용 섹션 순서. 전체 탭처럼 여러 섹션을 한 번에 보여줄 때 섹션 순서 → 이름순으로 놓는다.
+  final List<String> sectionOrder;
   final List<TableModel> tables;
   final TableModel fromTable;
   final String userId;
@@ -14,17 +16,24 @@ class MoveTableGridView extends StatelessWidget {
   MoveTableGridView({
     required this.companyId,
     required this.tables,
+    this.sectionOrder = const [],
     required this.fromTable,
     required this.userId,
   });
 
   @override
   Widget build(BuildContext context) {
-    tables.sort((a, b) => naturalSortCompare(a.tablename, b.tablename));
+    tables.sort((a, b) => compareTablesBySectionOrder(sectionOrder, a, b));
     final orientation = MediaQuery.of(context).orientation;
     final now = DateTime.now();
     return GridView.builder(
-      padding: const EdgeInsets.all(10),
+      // 아래 막대가 없는 화면이라 홈 인디케이터 영역만큼 아래 여백을 더한다(맨 아랫줄 가림 방지).
+      padding: EdgeInsets.fromLTRB(
+        10,
+        10,
+        10,
+        10 + MediaQuery.paddingOf(context).bottom,
+      ),
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 3,
         childAspectRatio: orientation == Orientation.landscape ? 1.2 : 1.0,

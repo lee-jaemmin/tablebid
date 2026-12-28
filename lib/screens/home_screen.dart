@@ -14,6 +14,7 @@ import 'package:tablebid/models/company_model.dart';
 import 'package:tablebid/models/table_model.dart';
 import 'package:tablebid/models/user_model.dart';
 import 'package:tablebid/models/web_socket_event.dart';
+import 'package:tablebid/methods/all_tab_preference.dart';
 import 'package:tablebid/route/route_names.dart';
 import 'package:tablebid/route/routes.dart' show cacheWorkerUser;
 import 'package:tablebid/screens/chat_room_list_screen.dart';
@@ -43,6 +44,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final Map<String, ValueNotifier<TableModel>> _tableNotifierById = {};
   Map<String, List<ValueNotifier<TableModel>>> _tableNotifierBySection = {};
   List<String> _sections = [];
+  bool _showAllTab = false; // '전체' 탭 보기 (기기 저장, 설정 화면에서 변경)
   StreamSubscription<WebSocketEvent>? _webSocketEventSubscription;
   UserModel? _currentUser;
   CompanyModel? _company;
@@ -89,10 +91,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (!mounted) return;
       final company = result[0] as CompanyModel;
       final tables = result[1] as List<TableModel>;
+      final showAllTab = await AllTabPreference.isOn(user.id);
+      if (!mounted) return;
       setState(() {
         _company = company;
         _setTables(tables);
         _currentUser = user;
+        _showAllTab = showAllTab;
         _instaUrlCtrl.text = company.instaUrl ?? '';
         _isLoading = false;
       });
@@ -291,9 +296,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     try {
       final updatedUser = await UserApi().getUser(currentUser.id);
+      cacheWorkerUser(updatedUser); // 설정 화면을 다시 열 때 바뀐 값이 보이도록
+      final showAllTab = await AllTabPreference.isOn(updatedUser.id);
       if (!mounted) return;
       setState(() {
         _currentUser = updatedUser;
+        _showAllTab = showAllTab;
       });
     } catch (e) {
       print('사용자 설정 새로고침 실패: $e');
@@ -309,6 +317,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
       final tables = await TableApi().getTables(company.id);
       final user = await UserApi().getUser(currentUser.id);
+      cacheWorkerUser(user);
       if (!mounted) return;
       setState(() {
         _setTables(tables);
@@ -464,9 +473,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
 
     final sections = _sections;
+    // 전체 탭은 맨 앞(0번). 섹션 순서대로, 섹션 안은 이름순(섹션별 목록이 이미 이름순).
+    final labels = [if (_showAllTab) allTabLabel, ...sections];
+    final allTableNotifiers = [
+      for (final section in sections) ...?_tableNotifierBySection[section],
+    ];
     return DefaultTabController(
-      key: ValueKey(sections.length),
-      length: sections.length,
+      key: ValueKey('${_showAllTab}-${sections.length}'),
+      length: labels.length,
       child: Scaffold(
         key: _scaffoldKey,
         endDrawerEnableOpenDragGesture: _selectedBottomIndex == 0,
@@ -604,7 +618,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   child: Builder(
                     builder: (tabContext) {
                       final ctrl = DefaultTabController.of(tabContext);
-                      final labels = sections;
                       return AnimatedBuilder(
                         animation: ctrl,
                         builder: (context, child) {
@@ -640,6 +653,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         body: _selectedBottomIndex == 0
             ? TabBarView(
                 children: [
+                  if (_showAllTab)
+                    RefreshIndicator(
+                      onRefresh: _refreshHomeData,
+                      child: TableGridView(
+                        key: ValueKey('all-tab-$_refreshCount'),
+                        companyId: company.id,
+                        tableNotifiers: allTableNotifiers,
+                        visibleFields: currentUser.cardfields,
+                        userId: currentUser.id,
+                        userName: currentUser.userName,
+                        physics: const AlwaysScrollableScrollPhysics(),
+                      ),
+                    ),
                   ...sections.map((section) {
                     return RefreshIndicator(
                       onRefresh: _refreshHomeData,

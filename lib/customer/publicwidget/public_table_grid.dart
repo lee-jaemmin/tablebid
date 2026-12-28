@@ -7,7 +7,14 @@ class PublicTableGrid extends StatelessWidget {
   final VoidCallback onTableTap;
   // 로그인 스크린 보내는 함수
 
-  const PublicTableGrid({required this.tables, required this.onTableTap});
+  // 입찰 마감 사용(companies.is_bid_end). false면 마감 시각을 표시하지 않는다.
+  final bool isBidEnd;
+
+  const PublicTableGrid({
+    required this.tables,
+    required this.onTableTap,
+    this.isBidEnd = true,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +46,7 @@ class PublicTableGrid extends StatelessWidget {
             ? '예약 중'
             : '예약 가능';
         final showBidEndAt =
-            table.bidAvailable && !isInUse && !table.isReserved;
+            isBidEnd && table.bidAvailable && !isInUse && !table.isReserved;
         final color = !table.bidAvailable
             ? Colors.grey[400]
             : isInUse
@@ -62,7 +69,7 @@ class PublicTableGrid extends StatelessWidget {
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadiusGeometry.circular(12),
-            side: BorderSide(color: border!)
+            side: BorderSide(color: border!),
           ),
           color: color,
           child: InkWell(

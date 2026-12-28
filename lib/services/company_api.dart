@@ -238,9 +238,11 @@ class CompanyApi {
     List<int>? bidDays,
     List<String>? sections,
     bool? sortSectionsAlphabetically,
+    bool? isBidEnd, // 입찰 마감 사용 여부. owner/admin만 가능(그 외 403)
   }) async {
     final url = Uri.parse('${ApiClient.baseUrl}/companies/$companyId');
     final body = {
+      if (isBidEnd != null) 'is_bid_end': isBidEnd,
       if (bidDays != null) 'bid_days': bidDays,
       if (sections != null) 'sections': sections,
       if (sortSectionsAlphabetically != null)

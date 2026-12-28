@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:tablebid/methods/natural_sort.dart';
+import 'package:tablebid/methods/section_order.dart';
 import 'package:tablebid/models/table_history_model.dart';
 import 'package:tablebid/models/table_model.dart';
 import 'package:tablebid/screens/reregister_screen.dart';
@@ -11,6 +11,8 @@ import 'package:tablebid/widgets/price_formatter.dart';
 class HistoryGridView extends StatelessWidget {
   final List<TableModel> tables;
   final String companyId;
+  // 정렬용 섹션 순서. 전체 탭처럼 여러 섹션을 한 번에 보여줄 때 섹션 순서 → 이름순으로 놓는다.
+  final List<String> sectionOrder;
   // 조회 기간 내 히스토리, 테이블 ID별 (HistoryScreen에서 한 번에 불러옴)
   final Map<String, List<TableHistoryModel>> historiesByTable;
   final DateTime startTime;
@@ -19,6 +21,7 @@ class HistoryGridView extends StatelessWidget {
   HistoryGridView({
     super.key,
     required this.tables,
+    this.sectionOrder = const [],
     required this.companyId,
     required this.historiesByTable,
     required this.startTime,
@@ -27,7 +30,7 @@ class HistoryGridView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    tables.sort((a, b) => naturalSortCompare(a.tablename, b.tablename));
+    tables.sort((a, b) => compareTablesBySectionOrder(sectionOrder, a, b));
     final size = MediaQuery.of(context).size;
     final orientation = MediaQuery.of(context).orientation;
 

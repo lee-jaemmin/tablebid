@@ -12,6 +12,8 @@ class ReservationCard extends StatelessWidget {
   final String userId;
   final bool isEditingMode;
   final ValueChanged<TableModel> onTableChanged;
+  // 입찰 마감 사용(companies.is_bid_end). false면 마감 시각을 표시하지 않는다.
+  final bool isBidEnd;
 
   ReservationCard({
     super.key,
@@ -20,6 +22,7 @@ class ReservationCard extends StatelessWidget {
     required this.userId,
     required this.isEditingMode,
     required this.onTableChanged,
+    this.isBidEnd = true,
   });
 
   @override
@@ -30,7 +33,8 @@ class ReservationCard extends StatelessWidget {
     // 경매 마감 여부에 따른 카드 표시와 터치 차단은 보류한다.
     // bool isBidClosed =
     //     table.bidEndAt != null && !table.bidEndAt!.isAfter(DateTime.now());
-    bool showBidEndAt = !isEditingMode && bidAvailable && !isReserved;
+    bool showBidEndAt =
+        isBidEnd && !isEditingMode && bidAvailable && !isReserved;
 
     return Card(
       margin: EdgeInsets.zero,
@@ -50,8 +54,13 @@ class ReservationCard extends StatelessWidget {
           if (isEditingMode) {
             showDialog(
               context: context,
-              builder: (context) =>
-                  BidPriceAlert(companyId: companyId, table: table, userId: userId, onTableChanged: onTableChanged),
+              builder: (context) => BidPriceAlert(
+                companyId: companyId,
+                table: table,
+                userId: userId,
+                onTableChanged: onTableChanged,
+                isBidEnd: isBidEnd,
+              ),
             );
             return;
           }
@@ -81,7 +90,7 @@ class ReservationCard extends StatelessWidget {
           height: double.infinity,
           decoration: BoxDecoration(
             border: Border.all(color: Colors.grey.shade300),
-            borderRadius: BorderRadius.circular(12)
+            borderRadius: BorderRadius.circular(12),
           ),
           padding: const EdgeInsets.all(8.0),
           child: Column(
@@ -91,19 +100,21 @@ class ReservationCard extends StatelessWidget {
                 table.tablename,
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
-                  fontSize: 16,                
+                  fontSize: 16,
                   color: Colors.black,
                 ),
                 maxLines: 1,
-
               ),
               const SizedBox(height: 8),
-              isEditingMode ?
-              Text('${formatPrice(table.leastBidPrice!)}', style: TextStyle(color: Colors.black),)
-              : bidAvailable
+              isEditingMode
+                  ? Text(
+                      '${formatPrice(table.leastBidPrice!)}',
+                      style: TextStyle(color: Colors.black),
+                    )
+                  : bidAvailable
                   ? isReserved
                         ? Text(
-                          textAlign: TextAlign.center, 
+                            textAlign: TextAlign.center,
                             DateFormat(
                               'HH:mm',
                             ).format(table.reservedAt!.toLocal()),
@@ -113,13 +124,12 @@ class ReservationCard extends StatelessWidget {
                               fontSize: 14,
                             ),
                           )
-                        : hasReservation ?
-                        const Text(
+                        : hasReservation
+                        ? const Text(
                             '예약 중',
                             style: TextStyle(fontSize: 12, color: Colors.black),
-                          ) 
-                          :
-                        const Text(
+                          )
+                        : const Text(
                             '예약 가능',
                             style: TextStyle(fontSize: 12, color: Colors.black),
                           )

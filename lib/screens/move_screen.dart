@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:tablebid/customer/section_chip.dart';
+import 'package:tablebid/methods/all_tab_preference.dart';
 import 'package:tablebid/methods/section_order.dart';
 import 'package:tablebid/models/table_model.dart';
 import 'package:tablebid/models/web_socket_event.dart';
@@ -28,6 +29,7 @@ class MoveScreen extends StatefulWidget {
 class _MoveScreenState extends State<MoveScreen> {
   final Map<String, TableModel> _tablesById = {};
   List<String> _sectionOrder = [];
+  bool _showAllTab = false;
   bool _isLoading = true;
   Object? _error;
   StreamSubscription<WebSocketEvent>? _webSocketSubscription;
@@ -50,7 +52,13 @@ class _MoveScreenState extends State<MoveScreen> {
 
   Future<void> _load() async {
     try {
-      final loaded = await loadTablesWithSectionOrder(widget.companyId);
+      final results = await Future.wait([
+        loadTablesWithSectionOrder(widget.companyId),
+        AllTabPreference.isOn(widget.userId),
+      ]);
+      final loaded =
+          results[0] as ({List<TableModel> tables, List<String> sectionOrder});
+      final showAllTab = results[1] as bool;
       if (!mounted) return;
       setState(() {
         // 로딩 중 웹소켓으로 먼저 받은 최신 값은 덮어쓰지 않는다.
@@ -60,6 +68,7 @@ class _MoveScreenState extends State<MoveScreen> {
           ..addEntries(loaded.tables.map((t) => MapEntry(t.id, t)))
           ..addAll(live);
         _sectionOrder = loaded.sectionOrder;
+        _showAllTab = showAllTab;
         _isLoading = false;
       });
     } catch (e) {
@@ -93,9 +102,11 @@ class _MoveScreenState extends State<MoveScreen> {
           .map((table) => table.section)
           .where((section) => section.trim().isNotEmpty),
     );
+    // 전체 탭은 맨 앞(0번). 섹션이 있는 테이블만, 섹션 순서 → 이름순.
+    final labels = [if (_showAllTab) allTabLabel, ...sections];
 
     return DefaultTabController(
-      length: sections.length,
+      length: labels.length,
       child: Scaffold(
         appBar: AppBar(
           title: Text('${fromTable.tablename} 이동 위치 선택'),
@@ -114,13 +125,13 @@ class _MoveScreenState extends State<MoveScreen> {
                         vertical: 8,
                       ),
                       child: Row(
-                        children: List.generate(sections.length, (index) {
+                        children: List.generate(labels.length, (index) {
                           return Padding(
                             padding: const EdgeInsets.only(right: 8.0),
                             child: ConstrainedBox(
                               constraints: BoxConstraints(minWidth: 56),
                               child: SectionChip(
-                                region: sections[index],
+                                region: labels[index],
                                 isSelected: ctrl.index == index,
                                 onTap: () => ctrl.animateTo(index),
                               ),
@@ -136,19 +147,29 @@ class _MoveScreenState extends State<MoveScreen> {
           ),
         ),
         body: TabBarView(
-          children: sections
-              .map((section) {
-                final sectionTables = tables
-                    .where((table) => table.section == section)
-                    .toList();
-                return MoveTableGridView(
-                  companyId: widget.companyId,
-                  fromTable: fromTable,
-                  userId: widget.userId,
-                  tables: sectionTables,
-                );
-              }) // HomeScreen에서는
-              .toList(),
+          children: [
+            if (_showAllTab)
+              MoveTableGridView(
+                companyId: widget.companyId,
+                fromTable: fromTable,
+                userId: widget.userId,
+                tables: tables
+                    .where((table) => sections.contains(table.section))
+                    .toList(),
+                sectionOrder: sections,
+              ),
+            ...sections.map((section) {
+              final sectionTables = tables
+                  .where((table) => table.section == section)
+                  .toList();
+              return MoveTableGridView(
+                companyId: widget.companyId,
+                fromTable: fromTable,
+                userId: widget.userId,
+                tables: sectionTables,
+              );
+            }),
+          ],
         ),
       ),
     );

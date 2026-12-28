@@ -10,6 +10,8 @@ class BidPriceAlert extends StatefulWidget {
   final TableModel table;
   final String userId;
   final ValueChanged<TableModel> onTableChanged;
+  // 입찰 마감 사용(companies.is_bid_end). false면 마감 시간이 적용되지 않는다고 안내한다.
+  final bool isBidEnd;
 
   const BidPriceAlert({
     super.key,
@@ -17,6 +19,7 @@ class BidPriceAlert extends StatefulWidget {
     required this.table,
     required this.userId,
     required this.onTableChanged,
+    this.isBidEnd = true,
   });
 
   @override
@@ -293,7 +296,14 @@ class _BidPriceAlertState extends State<BidPriceAlert> {
                       _bidEndAtController.text,
                       style: TextStyle(fontSize: 16),
                     ),
-                    decoration: InputDecoration(labelText: '예약 마감 시간'),
+                    decoration: InputDecoration(
+                      labelText: '예약 마감 시간',
+                      // 저장된 값은 그대로 두고, 지금 적용되지 않는다는 것만 알린다.
+                      helperText: widget.isBidEnd
+                          ? null
+                          : '항상 예약받기가 켜져 있어 지금은 적용되지 않습니다.',
+                      helperMaxLines: 2,
+                    ),
                   ),
                 ),
                 SizedBox(height: 12),

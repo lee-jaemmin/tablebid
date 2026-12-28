@@ -37,6 +37,27 @@ List<String> orderTableSections(
   ).where(present.contains).toList();
 }
 
+/// '전체' 탭 이름. 탭은 이름이 아니라 위치(맨 앞)로 구분한다.
+/// 매장에 '전체'라는 섹션이 있어도 섞이지 않게 하기 위해서다.
+const allTabLabel = '전체';
+
+/// 섹션 순서([sectionOrder], 테이블 관리에서 정한 순서)대로, 같은 섹션 안에서는 이름순.
+/// 순서에 없는 섹션은 뒤로. 한 섹션만 있으면 이름순과 같다.
+int compareTablesBySectionOrder(
+  List<String> sectionOrder,
+  TableModel a,
+  TableModel b,
+) {
+  int rank(String section) {
+    final index = sectionOrder.indexOf(section);
+    return index < 0 ? sectionOrder.length : index;
+  }
+
+  final bySection = rank(a.section).compareTo(rank(b.section));
+  if (bySection != 0) return bySection;
+  return naturalSortCompare(a.tablename, b.tablename);
+}
+
 /// 회사에 저장된 섹션 순서. 못 불러오면 빈 리스트(이름순으로 대체).
 Future<List<String>> loadCompanySectionOrder(String companyId) async {
   try {

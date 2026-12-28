@@ -235,8 +235,10 @@ final GoRouter appRouter = GoRouter(
           // 'companies/: abc'이면
           path: 'histories',
           name: 'histories',
-          builder: (context, state) =>
-              HistoryScreen(companyId: _workerUser!.companyId!),
+          builder: (context, state) => HistoryScreen(
+            companyId: _workerUser!.companyId!,
+            userId: _workerUser!.id,
+          ),
         ),
         GoRoute(
           path: 'menuManagement',

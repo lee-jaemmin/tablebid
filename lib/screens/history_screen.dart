@@ -1,6 +1,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:tablebid/customer/section_chip.dart';
+import 'package:tablebid/methods/all_tab_preference.dart';
 import 'package:tablebid/methods/section_order.dart';
 import 'package:tablebid/models/table_history_model.dart';
 import 'package:tablebid/models/table_model.dart';
@@ -34,8 +36,13 @@ import 'package:tablebid/widgets/history_gridview.dart';
 
 class HistoryScreen extends StatefulWidget {
   final String companyId;
+  final String userId; // 전체 탭 설정(기기 저장, 계정별)을 읽는 데 사용
 
-  const HistoryScreen({super.key, required this.companyId});
+  const HistoryScreen({
+    super.key,
+    required this.companyId,
+    required this.userId,
+  });
 
   @override
   State<HistoryScreen> createState() => _HistoryScreenState();
@@ -46,6 +53,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   late DateTime _endTime;
   List<TableModel> _tables = [];
   List<String> _sectionOrder = [];
+  bool _showAllTab = false;
   Map<String, List<TableHistoryModel>> _historiesByTable = {};
   bool _isLoading = true; // 첫 로딩만 전체 화면 스피너. 기간 변경 시에는 화면 유지
   Object? _error;
@@ -71,11 +79,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
           startTime: _startTime,
           endTime: _endTime,
         ),
+        AllTabPreference.isOn(widget.userId),
       ]);
       if (!mounted || seq != _loadSeq) return;
       final loaded =
           results[0] as ({List<TableModel> tables, List<String> sectionOrder});
       final histories = results[1] as List<TableHistoryModel>;
+      final showAllTab = results[2] as bool;
       final byTable = <String, List<TableHistoryModel>>{};
       for (final history in histories) {
         byTable.putIfAbsent(history.tableId, () => []).add(history);
@@ -83,6 +93,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       setState(() {
         _tables = loaded.tables;
         _sectionOrder = loaded.sectionOrder;
+        _showAllTab = showAllTab;
         _historiesByTable = byTable;
         _isLoading = false;
         _error = null;
@@ -205,13 +216,46 @@ class _HistoryScreenState extends State<HistoryScreen> {
     _load();
   }
 
-  Widget _buildCalendarAction() {
-    return Padding(
-      padding: const EdgeInsets.all(12),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: _showHistoryRangePicker,
-        child: const Icon(Icons.calendar_month),
+  // 하단 CTA: 현재 조회 기간 + 조회 기간 변경 버튼
+  Widget _buildRangeBar() {
+    final format = DateFormat('MM/dd HH:mm');
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '현재 조회 기간 ${format.format(_startTime)} ~ ${format.format(_endTime)}',
+              style: TextStyle(fontSize: 14, color: Colors.black),
+            ),
+            const SizedBox(height: 8),
+            // 일반 회원가입의 '가입 및 입장하기' 버튼과 같은 모양
+            SizedBox(
+              width: double.infinity,
+              height: 55,
+              child: ElevatedButton(
+                onPressed: _showHistoryRangePicker,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  elevation: 0,
+                ),
+                child: const Text(
+                  '조회 기간 변경하기',
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -226,11 +270,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
     }
     if (_error != null) {
       return Scaffold(
-        appBar: AppBar(
-          title: const Text('테이블별 히스토리'),
-          actions: [_buildCalendarAction()],
-        ),
+        appBar: AppBar(title: const Text('테이블별 히스토리')),
         body: Center(child: Text('히스토리 화면 로딩 실패: $_error')),
+        bottomNavigationBar: _buildRangeBar(),
       );
     }
 
@@ -241,22 +283,22 @@ class _HistoryScreenState extends State<HistoryScreen> {
       tables.map((table) => table.section),
     );
 
+    // 전체 탭은 맨 앞(0번). 섹션이 있는 테이블만, 섹션 순서 → 이름순.
+    final labels = [if (_showAllTab) allTabLabel, ...sections];
+
     if (sections.isEmpty) {
       return Scaffold(
-        appBar: AppBar(
-          title: const Text('테이블별 히스토리'),
-          actions: [_buildCalendarAction()],
-        ),
+        appBar: AppBar(title: const Text('테이블별 히스토리')),
         body: const Center(child: Text('설정된 섹션이 없습니다.')),
+        bottomNavigationBar: _buildRangeBar(),
       );
     }
 
     return DefaultTabController(
-      length: sections.length,
+      length: labels.length,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('테이블별 히스토리'),
-          actions: [_buildCalendarAction()],
           bottom: PreferredSize(
             preferredSize: Size.fromHeight(64),
             child: Builder(
@@ -272,13 +314,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         vertical: 8,
                       ),
                       child: Row(
-                        children: List.generate(sections.length, (index) {
+                        children: List.generate(labels.length, (index) {
                           return Padding(
                             padding: const EdgeInsets.only(right: 8.0),
                             child: ConstrainedBox(
                               constraints: BoxConstraints(minWidth: 56),
                               child: SectionChip(
-                                region: sections[index],
+                                region: labels[index],
                                 isSelected: ctrl.index == index,
                                 onTap: () => ctrl.animateTo(index),
                               ),
@@ -294,19 +336,33 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ),
         ),
         body: TabBarView(
-          children: sections.map((section) {
-            final sectionTables = tables
-                .where((table) => table.section == section)
-                .toList();
-            return HistoryGridView(
-              companyId: widget.companyId,
-              tables: sectionTables,
-              historiesByTable: _historiesByTable,
-              startTime: _startTime,
-              endTime: _endTime,
-            );
-          }).toList(),
+          children: [
+            if (_showAllTab)
+              HistoryGridView(
+                companyId: widget.companyId,
+                tables: tables
+                    .where((table) => sections.contains(table.section))
+                    .toList(),
+                sectionOrder: sections,
+                historiesByTable: _historiesByTable,
+                startTime: _startTime,
+                endTime: _endTime,
+              ),
+            ...sections.map((section) {
+              final sectionTables = tables
+                  .where((table) => table.section == section)
+                  .toList();
+              return HistoryGridView(
+                companyId: widget.companyId,
+                tables: sectionTables,
+                historiesByTable: _historiesByTable,
+                startTime: _startTime,
+                endTime: _endTime,
+              );
+            }),
+          ],
         ),
+        bottomNavigationBar: _buildRangeBar(),
       ),
     );
   }

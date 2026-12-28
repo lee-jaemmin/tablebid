@@ -43,6 +43,8 @@ class _ReservationListScreenState extends State<ReservationListScreen> {
   TableModel? _table;
   // 자동 노쇼 매장(companies.auto_shift)이면 예약금 없이 운영한다고 보고 안내 문구를 바꾼다.
   bool _autoShift = false;
+  // 입찰 마감 사용(companies.is_bid_end). false면 마감 시각 대신 '마감 없음'.
+  bool _isBidEnd = true;
 
   @override
   void initState() {
@@ -56,7 +58,10 @@ class _ReservationListScreenState extends State<ReservationListScreen> {
     try {
       final company = await CompanyApi().getCompany(widget.companyId);
       if (!mounted) return;
-      setState(() => _autoShift = company.autoShift);
+      setState(() {
+        _autoShift = company.autoShift;
+        _isBidEnd = company.isBidEnd;
+      });
     } catch (e) {
       // 못 불러오면 기존(예약금) 안내를 유지한다.
       print('자동 노쇼 설정 불러오기 실패: $e');
@@ -839,8 +844,9 @@ class _ReservationListScreenState extends State<ReservationListScreen> {
                       child: fixedReservation == null
                           ? _statusBand(
                               title: '예약 진행 중',
-                              detail:
-                                  '${_table!.bidEndAt == null ? '--:--' : DateFormat('HH:mm').format(_table!.bidEndAt!.toLocal())} 마감',
+                              detail: !_isBidEnd
+                                  ? '마감 없음'
+                                  : '${_table!.bidEndAt == null ? '--:--' : DateFormat('HH:mm').format(_table!.bidEndAt!.toLocal())} 마감',
                               background: Colors.white,
                               foreground: Colors.black,
                               centerAlign: false,

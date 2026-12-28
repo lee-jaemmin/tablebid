@@ -13,9 +13,7 @@ import 'package:tablebid/widgets/company_floor_image.dart';
 class PublicCompanyScreen extends StatefulWidget {
   final CompanyModel company;
 
-  const PublicCompanyScreen({
-    required this.company,
-  });
+  const PublicCompanyScreen({required this.company});
 
   @override
   State<PublicCompanyScreen> createState() => _CustomerCompanyScreenState();
@@ -174,7 +172,11 @@ class _CustomerCompanyScreenState extends State<PublicCompanyScreen> {
                     ..sort(
                       (a, b) => naturalSortCompare(a.tablename, b.tablename),
                     );
-              return PublicTableGrid(tables: tables, onTableTap: _openTable);
+              return PublicTableGrid(
+                tables: tables,
+                onTableTap: _openTable,
+                isBidEnd: widget.company.isBidEnd,
+              );
             }),
           ],
         ),

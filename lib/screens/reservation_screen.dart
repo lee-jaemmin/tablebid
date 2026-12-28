@@ -1,7 +1,7 @@
+import 'package:tablebid/methods/all_tab_preference.dart';
 import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:tablebid/customer/section_chip.dart';
 import 'package:tablebid/methods/section_order.dart';
 import 'package:tablebid/models/company_model.dart';
@@ -41,9 +41,12 @@ class _ReservationScreenState extends State<ReservationScreen> {
   bool _bidDaysLoaded = false;
   // 홈 화면과 같은 섹션 순서(companies.sections).
   List<String> _sectionOrder = const [];
+  bool _showAllTab = false; // '전체' 탭 보기 (기기 저장, 설정 화면에서 변경)
   // 자동 수락/자동 노쇼(companies.auto_allow / auto_shift). owner/admin만 바꿀 수 있다.
   bool _autoAllow = false;
   bool _autoShift = false;
+  // 입찰 마감 사용(companies.is_bid_end). false면 마감 시각·자동 수락이 적용되지 않는다.
+  bool _isBidEnd = true;
   bool _isManager = false;
 
   static const _weekdayLabels = ['월', '화', '수', '목', '금', '토', '일'];
@@ -55,6 +58,13 @@ class _ReservationScreenState extends State<ReservationScreen> {
     _loadTables(widget.companyId); // 여기서 실행 시 widgetbinding필요 x
     _loadBidDays();
     _loadRole();
+    _loadAllTabPreference();
+  }
+
+  Future<void> _loadAllTabPreference() async {
+    final value = await AllTabPreference.isOn(widget.userId);
+    if (!mounted) return;
+    setState(() => _showAllTab = value);
   }
 
   Future<void> _loadRole() async {
@@ -108,6 +118,7 @@ class _ReservationScreenState extends State<ReservationScreen> {
             .toList();
         _autoAllow = company.autoAllow;
         _autoShift = company.autoShift;
+        _isBidEnd = company.isBidEnd;
         _bidDaysLoaded = true;
       });
     } catch (e) {
@@ -216,255 +227,317 @@ class _ReservationScreenState extends State<ReservationScreen> {
     final selectedWeekdays = {..._bidWeekdays};
     var savingAutoSetting = false;
     String? autoSettingError;
-    final confirmedDateTime = await showCupertinoModalPopup<DateTime>(
+    // 확인: (time: 마감 시각). 입찰 마감을 쓰지 않으면 time은 null(마감 시각은 보내지 않음). 취소: null.
+    final confirmed = await showCupertinoModalPopup<({DateTime? time})>(
       context: context,
       builder: (BuildContext context) {
         final primary = Theme.of(context).colorScheme.primary;
-        return Container(
-          // 자동 처리 토글이 보이면 늘리되, 작은 화면에서는 넘치지 않게 한다.
-          height: _isManager && showWeekdays
-              ? (MediaQuery.sizeOf(context).height * 0.9).clamp(640.0, 780.0)
-              : 640,
-          child: Material(
-            borderRadius: BorderRadius.circular(50),
-            color: CupertinoColors.systemBackground.resolveFrom(context),
-            child: SafeArea(
-              top: false,
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Text(
-                      '테이블 예약 설정',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            // 스위치는 바로 저장한다. 저장 중에는 모든 스위치를 잠근다.
+            Future<void> saveToggle(Future<String?> Function() save) async {
+              setSheetState(() {
+                savingAutoSetting = true;
+                autoSettingError = null;
+              });
+              final error = await save();
+              if (!context.mounted) return;
+              setSheetState(() {
+                savingAutoSetting = false;
+                autoSettingError = error;
+              });
+            }
+
+            return Container(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * 0.9,
+              ),
+              child: Material(
+                borderRadius: BorderRadius.circular(50),
+                color: CupertinoColors.systemBackground.resolveFrom(context),
+                child: SafeArea(
+                  top: false,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Text(
+                          '테이블 예약 설정',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  if (showWeekdays)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: StatefulBuilder(
-                        builder: (context, setSheetState) => Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              '매장 운영 요일',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                for (var day = 1; day <= 7; day++) ...[
-                                  if (day > 1) const SizedBox(width: 6),
-                                  Expanded(
-                                    child: _weekdayButton(
-                                      label: _weekdayLabels[day - 1],
-                                      selected: selectedWeekdays.contains(day),
-                                      primary: primary,
-                                      onTap: () => setSheetState(() {
-                                        if (!selectedWeekdays.remove(day)) {
-                                          selectedWeekdays.add(day);
-                                        }
-                                      }),
-                                    ),
+                      Flexible(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // 순서: 운영 요일 → 자동 노쇼 → 입찰 마감 사용 → 자동 수락 → 마감 시간
+                              if (showWeekdays) ...[
+                                const Text(
+                                  '매장 운영 요일',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
                                   ),
-                                ],
+                                ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    for (var day = 1; day <= 7; day++) ...[
+                                      if (day > 1) const SizedBox(width: 6),
+                                      Expanded(
+                                        child: _weekdayButton(
+                                          label: _weekdayLabels[day - 1],
+                                          selected: selectedWeekdays.contains(
+                                            day,
+                                          ),
+                                          primary: primary,
+                                          onTap: () => setSheetState(() {
+                                            if (!selectedWeekdays.remove(day)) {
+                                              selectedWeekdays.add(day);
+                                            }
+                                          }),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
                               ],
-                            ),
-                            if (_isManager) ...[
-                              const SizedBox(height: 8),
+                              if (showWeekdays && _isManager)
+                                _autoSettingTile(
+                                  title: '자동 노쇼 처리',
+                                  description:
+                                      '예약이 확정된 손님이 10분이 지나도 입장하지 않으면 자동으로 노쇼 처리하고 같은 테이블의 다음 최고 입찰을 확정합니다.',
+                                  value: _autoShift,
+                                  saving: savingAutoSetting,
+                                  onChanged: (value) => saveToggle(
+                                    () => _saveAutoSetting(autoShift: value),
+                                  ),
+                                ),
+                              // '항상 예약받기' = is_bid_end의 반대. 켜면 is_bid_end=false(마감 없음).
+                              // owner/admin만 조작. 다른 직원에게는 상태만 보인다.
                               _autoSettingTile(
-                                title: '자동 수락',
-                                description:
-                                    '운영 요일의 예약 마감 시간에 테이블별 최고 입찰을 자동으로 확정합니다. (전체 수락과 같음)',
-                                value: _autoAllow,
-                                saving: savingAutoSetting,
-                                onChanged: (value) async {
-                                  setSheetState(() {
-                                    savingAutoSetting = true;
-                                    autoSettingError = null;
-                                  });
-                                  final error = await _saveAutoSetting(
-                                    autoAllow: value,
-                                  );
-                                  if (!context.mounted) return;
-                                  setSheetState(() {
-                                    savingAutoSetting = false;
-                                    autoSettingError = error;
-                                  });
-                                },
-                              ),
-                              _autoSettingTile(
-                                title: '자동 노쇼 처리',
-                                description:
-                                    '확정 손님이 예약 시간 10분이 지나도 입장하지 않으면 노쇼 처리하고 같은 테이블의 다음 최고 입찰을 확정합니다. 예약금 없이 운영하는 매장용입니다.',
-                                value: _autoShift,
-                                saving: savingAutoSetting,
-                                onChanged: (value) async {
-                                  setSheetState(() {
-                                    savingAutoSetting = true;
-                                    autoSettingError = null;
-                                  });
-                                  final error = await _saveAutoSetting(
-                                    autoShift: value,
-                                  );
-                                  if (!context.mounted) return;
-                                  setSheetState(() {
-                                    savingAutoSetting = false;
-                                    autoSettingError = error;
-                                  });
-                                },
-                              ),
-                              Text(
-                                autoSettingError ?? '자동 처리 결과는 새로고침하면 반영됩니다.',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: autoSettingError == null
-                                      ? Colors.grey.shade600
-                                      : Colors.red,
+                                title: '항상 예약받기',
+                                description: '마감 시간 없이 언제든 예약을 받습니다.',
+                                value: !_isBidEnd,
+                                saving: savingAutoSetting || !_isManager,
+                                onChanged: (alwaysOpen) => saveToggle(
+                                  () => _saveIsBidEnd(!alwaysOpen),
                                 ),
                               ),
+                              // 항상 예약받기를 켜면 자동 수락과 그 아래(안내 문구·마감 시간)는 보이지 않는다.
+                              if (_isBidEnd && showWeekdays && _isManager)
+                                _autoSettingTile(
+                                  title: '자동 수락',
+                                  description:
+                                      '설정된 예약 마감 시간에 테이블별 최고 입찰을 자동으로 확정합니다.',
+                                  value: _autoAllow,
+                                  saving: savingAutoSetting,
+                                  onChanged: (value) => saveToggle(
+                                    () => _saveAutoSetting(autoAllow: value),
+                                  ),
+                                ),
+                              // 저장 오류는 끈 상태에서도 보여준다.
+                              if (autoSettingError != null ||
+                                  (_isBidEnd && _isManager && showWeekdays))
+                                Text(
+                                  autoSettingError ?? '자동 처리 결과는 새로고침하면 반영됩니다.',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: autoSettingError == null
+                                        ? Colors.grey.shade600
+                                        : Colors.red,
+                                  ),
+                                ),
+                              if (_isBidEnd) ...[
+                                const SizedBox(height: 16),
+                                const Text(
+                                  '예약 마감 시간',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                SizedBox(
+                                  height: _bidEndPickerHeight,
+                                  child: CupertinoDatePicker(
+                                    mode: CupertinoDatePickerMode.time,
+                                    initialDateTime: selectedDateTime,
+                                    onDateTimeChanged: (DateTime newDateTime) {
+                                      selectedDateTime = newDateTime;
+                                    },
+                                  ),
+                                ),
+                              ],
                             ],
-                            const SizedBox(height: 16),
-                            const Text(
-                              '예약 마감 시간',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: ElevatedButton(
+                                onPressed: () => Navigator.pop(context),
+                                child: const Text('취소'),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () => Navigator.pop(context, (
+                                  time: _isBidEnd ? selectedDateTime : null,
+                                )),
+                                child: const Text('확인'),
                               ),
                             ),
                           ],
                         ),
                       ),
-                    ),
-                  Expanded(
-                    child: CupertinoDatePicker(
-                      mode: CupertinoDatePickerMode.time,
-                      initialDateTime: initialDateTime,
-                      onDateTimeChanged: (DateTime newDateTime) {
-                        selectedDateTime = newDateTime;
-                      },
-                    ),
+                    ],
                   ),
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: ElevatedButton(
-                            onPressed: () => Navigator.pop(context),
-                            child: const Text('취소'),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () =>
-                                Navigator.pop(context, selectedDateTime),
-                            child: const Text('확인'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ),
+            );
+          },
         );
       },
     );
 
-    if (confirmedDateTime != null) {
-      // 고른 시각의 가장 가까운 미래 시점(오늘 지났으면 내일)으로 보낸다.
-      final now = DateTime.now();
-      selectedDateTime = DateTime(
-        now.year,
-        now.month,
-        now.day,
-        confirmedDateTime.hour,
-        confirmedDateTime.minute,
-      );
-      if (!selectedDateTime.isAfter(now)) {
-        selectedDateTime = selectedDateTime.add(const Duration(days: 1));
-      }
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) => const Center(child: CupertinoActivityIndicator()),
-      );
-      // 입찰 운영 요일: 바뀐 경우에만 저장. 실패해도 마감 시간 설정은 그대로 진행한다.
-      var bidDaysFailed = false;
-      var bidDaysSaved = false;
-      if (showWeekdays &&
-          (selectedWeekdays.length != _bidWeekdays.length ||
-              !selectedWeekdays.containsAll(_bidWeekdays))) {
-        try {
-          final company = await CompanyApi().updateBidDays(
-            widget.companyId,
-            selectedWeekdays.toList()..sort(),
-          );
-          if (mounted) {
-            setState(() => _bidWeekdays = company.bidDays.toSet());
-          }
-          bidDaysSaved = true;
-        } catch (e) {
-          print('예약 운영 요일 저장 실패: $e');
-          bidDaysFailed = true;
-        }
-        if (!mounted) return;
-      }
-      // 타이머 db로 보내기
+    if (confirmed == null) return;
+    final confirmedDateTime = confirmed.time;
+    if (!context.mounted) return;
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(child: CupertinoActivityIndicator()),
+    );
+    // 입찰 운영 요일: 바뀐 경우에만 저장. 실패해도 마감 시간 설정은 그대로 진행한다.
+    var bidDaysFailed = false;
+    var bidDaysSaved = false;
+    if (showWeekdays &&
+        (selectedWeekdays.length != _bidWeekdays.length ||
+            !selectedWeekdays.containsAll(_bidWeekdays))) {
       try {
-        await CompanyApi().setTablesBidEndAt(
+        final company = await CompanyApi().updateBidDays(
           widget.companyId,
-          selectedDateTime,
+          selectedWeekdays.toList()..sort(),
         );
-        if (!mounted) return;
-        Navigator.pop(context);
-        await _loadTables(widget.companyId, showErrorState: false);
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              bidDaysFailed
-                  ? '마감 시간은 저장됐지만 예약 운영 요일 저장에 실패했습니다.'
-                  : '매일 ${DateFormat('HH:mm').format(selectedDateTime)}시에 경매가 마감됩니다.',
-            ),
-            duration: Duration(seconds: 2),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        if (mounted) {
+          setState(() => _bidWeekdays = company.bidDays.toSet());
+        }
+        bidDaysSaved = true;
       } catch (e) {
-        Navigator.pop(context);
-        if (!mounted) return;
-        // 요일 저장은 마감 시간과 별개라 되돌리지 않는다. 무엇이 저장됐는지 그대로 알린다.
-        final tableReserved = e.toString().contains("Table already reserved");
-        final String? message;
-        if (bidDaysSaved) {
-          message = tableReserved
-              ? '예약 운영 요일은 저장됐지만, 예약 진행 중인 테이블이 있어 마감 시간은 바꾸지 못했습니다.'
-              : '예약 운영 요일은 저장됐지만, 마감 시간은 바꾸지 못했습니다.';
-        } else if (bidDaysFailed) {
-          message = tableReserved
-              ? '예약 운영 요일 저장에 실패했고, 예약 진행 중인 테이블이 있어 마감 시간도 바꾸지 못했습니다.'
-              : '예약 운영 요일과 마감 시간을 저장하지 못했습니다.';
-        } else {
-          message = tableReserved
-              ? '예약 진행 중인 테이블이 있어 예약 마감 시간 일괄 설정에 실패하였습니다.'
-              : null;
-        }
-        if (message != null) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(message)));
-        }
+        print('예약 운영 요일 저장 실패: $e');
+        bidDaysFailed = true;
       }
+      if (!mounted) return;
+    }
+
+    // 입찰 마감을 쓰지 않으면 마감 시각은 보내지 않는다(저장된 값 유지).
+    if (confirmedDateTime == null) {
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            bidDaysFailed ? '예약 운영 요일 저장에 실패했습니다.' : '예약 설정이 적용되었습니다.',
+          ),
+          duration: Duration(seconds: 2),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    // 고른 시각의 가장 가까운 미래 시점(오늘 지났으면 내일)으로 보낸다.
+    final now = DateTime.now();
+    selectedDateTime = DateTime(
+      now.year,
+      now.month,
+      now.day,
+      confirmedDateTime.hour,
+      confirmedDateTime.minute,
+    );
+    if (!selectedDateTime.isAfter(now)) {
+      selectedDateTime = selectedDateTime.add(const Duration(days: 1));
+    }
+    // 타이머 db로 보내기
+    try {
+      await CompanyApi().setTablesBidEndAt(widget.companyId, selectedDateTime);
+      if (!mounted) return;
+      Navigator.pop(context);
+      await _loadTables(widget.companyId, showErrorState: false);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            bidDaysFailed
+                ? '마감 시간은 저장됐지만 예약 운영 요일 저장에 실패했습니다.'
+                : '예약 설정이 적용되었습니다.',
+          ),
+          duration: Duration(seconds: 2),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (e) {
+      Navigator.pop(context);
+      if (!mounted) return;
+      // 요일 저장은 마감 시간과 별개라 되돌리지 않는다. 무엇이 저장됐는지 그대로 알린다.
+      final tableReserved = e.toString().contains("Table already reserved");
+      final String? message;
+      if (bidDaysSaved) {
+        message = tableReserved
+            ? '예약 운영 요일은 저장됐지만, 예약 진행 중인 테이블이 있어 마감 시간은 바꾸지 못했습니다.'
+            : '예약 운영 요일은 저장됐지만, 마감 시간은 바꾸지 못했습니다.';
+      } else if (bidDaysFailed) {
+        message = tableReserved
+            ? '예약 운영 요일 저장에 실패했고, 예약 진행 중인 테이블이 있어 마감 시간도 바꾸지 못했습니다.'
+            : '예약 운영 요일과 마감 시간을 저장하지 못했습니다.';
+      } else {
+        message = tableReserved
+            ? '예약 진행 중인 테이블이 있어 예약 마감 시간 일괄 설정에 실패하였습니다.'
+            : null;
+      }
+      if (message != null) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(message)));
+      }
+    }
+  }
+
+  // 시계 높이: 가운데 줄 위아래로 3줄씩 보이는 높이(기존보다 한 줄씩 적게).
+  static const double _bidEndPickerHeight = 170;
+
+  // 항상 예약받기 스위치(is_bid_end 저장). 바로 저장하고, 실패하면 이전 값으로 되돌리고 에러 문구를 돌려준다.
+  Future<String?> _saveIsBidEnd(bool value) async {
+    final previous = _isBidEnd;
+    setState(() => _isBidEnd = value);
+    try {
+      final company = await CompanyApi().updateCompany(
+        widget.companyId,
+        isBidEnd: value,
+      );
+      // 구버전 서버는 필드를 무시하므로, 응답 값으로 확인한다.
+      if (company.isBidEnd != value) {
+        throw Exception('is_bid_end not applied');
+      }
+      if (!mounted) return null;
+      setState(() => _isBidEnd = company.isBidEnd);
+      return null;
+    } catch (e) {
+      print('항상 예약받기(is_bid_end) 설정 저장 실패: $e');
+      if (mounted) setState(() => _isBidEnd = previous);
+      return e.toString().contains('403')
+          ? '관리자만 변경할 수 있습니다.'
+          : '설정을 저장하지 못했습니다. 다시 시도해주세요.';
     }
   }
 
@@ -564,6 +637,62 @@ class _ReservationScreenState extends State<ReservationScreen> {
     super.dispose();
   }
 
+  // 히스토리 화면의 '조회 기간 변경하기' 버튼과 같은 모양
+  Widget _buildSettingsBar() {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        child: SizedBox(
+          width: double.infinity,
+          height: 55,
+          child: ElevatedButton(
+            onPressed: () => _showCupertinoTimerPicker(context),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              elevation: 0,
+            ),
+            child: const Text(
+              '예약 설정하기',
+              style: TextStyle(
+                fontSize: 16,
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGrid(
+    List<TableModel> tables, {
+    List<String> sectionOrder = const [],
+  }) {
+    return ReservationGridView(
+      companyId: widget.companyId,
+      tables: tables,
+      userId: widget.userId,
+      isEditingMode: _isEditingMode,
+      isBidEnd: _isBidEnd,
+      sectionOrder: sectionOrder,
+      onTableChanged: (updatedTable) {
+        final index = _tables.indexWhere(
+          (table) => table.id == updatedTable.id,
+        );
+        if (index != -1) {
+          setState(() {
+            _tables[index] = updatedTable;
+          });
+        }
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (isLoading) {
@@ -593,9 +722,12 @@ class _ReservationScreenState extends State<ReservationScreen> {
       _tables.map((table) => table.section),
     );
 
+    // 전체 탭은 맨 앞(0번). 섹션이 있는 테이블만, 섹션 순서 → 이름순.
+    final labels = [if (_showAllTab) allTabLabel, ...sections];
+
     return DefaultTabController(
-      key: ValueKey(sections.length),
-      length: sections.length,
+      key: ValueKey('${_showAllTab}-${sections.length}'),
+      length: labels.length,
       child: Scaffold(
         appBar: AppBar(
           centerTitle: true,
@@ -609,15 +741,6 @@ class _ReservationScreenState extends State<ReservationScreen> {
                   icon: const Icon(Icons.check),
                 ),
               ),
-            _isEditingMode
-                ? Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 2.0),
-                    child: IconButton(
-                      onPressed: () => _showCupertinoTimerPicker(context),
-                      icon: Icon(Icons.timer),
-                    ),
-                  )
-                : SizedBox.shrink(),
             Padding(
               padding: EdgeInsets.only(top: 8, bottom: 8, right: 8, left: 2),
               child: !_isEditingMode
@@ -667,13 +790,13 @@ class _ReservationScreenState extends State<ReservationScreen> {
                               vertical: 8,
                             ),
                             child: Row(
-                              children: List.generate(sections.length, (index) {
+                              children: List.generate(labels.length, (index) {
                                 return Padding(
                                   padding: const EdgeInsets.only(right: 8.0),
                                   child: ConstrainedBox(
                                     constraints: BoxConstraints(minWidth: 56),
                                     child: SectionChip(
-                                      region: sections[index],
+                                      region: labels[index],
                                       isSelected: ctrl.index == index,
                                       onTap: () => ctrl.animateTo(index),
                                     ),
@@ -688,30 +811,27 @@ class _ReservationScreenState extends State<ReservationScreen> {
                   ),
                 ),
         ),
+        // 설정 모드에서만: 예약 전반 설정(마감 시간·운영 요일·자동 처리) 팝업을 여는 하단 버튼
+        bottomNavigationBar: _isEditingMode ? _buildSettingsBar() : null,
         body: sections.isEmpty
             ? const Center(child: Text('섹션이 없습니다.'))
             : TabBarView(
-                children: sections.map((section) {
-                  final sectionTables = _tables
-                      .where((table) => table.section == section)
-                      .toList();
-                  return ReservationGridView(
-                    companyId: widget.companyId,
-                    tables: sectionTables,
-                    userId: widget.userId,
-                    isEditingMode: _isEditingMode,
-                    onTableChanged: (updatedTable) {
-                      final index = _tables.indexWhere(
-                        (table) => table.id == updatedTable.id,
-                      );
-                      if (index != -1) {
-                        setState(() {
-                          _tables[index] = updatedTable;
-                        });
-                      }
-                    },
-                  );
-                }).toList(),
+                children: [
+                  if (_showAllTab)
+                    _buildGrid(
+                      _tables
+                          .where((table) => sections.contains(table.section))
+                          .toList(),
+                      sectionOrder: sections,
+                    ),
+                  ...sections.map(
+                    (section) => _buildGrid(
+                      _tables
+                          .where((table) => table.section == section)
+                          .toList(),
+                    ),
+                  ),
+                ],
               ),
       ),
     );

@@ -2,12 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:tablebid/models/customer_table_model.dart';
 
-
 class CustomerTableGrid extends StatelessWidget {
   final List<CustomerTableModel> tables;
   final ValueChanged<CustomerTableModel> onTableTap;
 
-  const CustomerTableGrid({required this.tables, required this.onTableTap});
+  // 입찰 마감 사용(companies.is_bid_end). false면 마감 시각을 표시하지 않는다.
+  final bool isBidEnd;
+
+  const CustomerTableGrid({
+    required this.tables,
+    required this.onTableTap,
+    this.isBidEnd = true,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +45,7 @@ class CustomerTableGrid extends StatelessWidget {
             ? '예약 중'
             : '예약 가능';
         final showBidEndAt =
-            table.bidAvailable && !isInUse && !table.isReserved;
+            isBidEnd && table.bidAvailable && !isInUse && !table.isReserved;
         final color = !table.bidAvailable
             ? Colors.grey[400]
             : isInUse
@@ -62,7 +68,7 @@ class CustomerTableGrid extends StatelessWidget {
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadiusGeometry.circular(12),
-            side: BorderSide(color: border!)
+            side: BorderSide(color: border!),
           ),
           color: color,
           child: InkWell(
@@ -94,7 +100,8 @@ class CustomerTableGrid extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       maxLines: 1,
-                      '예약 마감 ' '${table.bidEndAt == null ? '--:--' : DateFormat('HH:mm').format(table.bidEndAt!.toLocal())}',
+                      '예약 마감 '
+                      '${table.bidEndAt == null ? '--:--' : DateFormat('HH:mm').format(table.bidEndAt!.toLocal())}',
                       style: TextStyle(fontSize: 12, color: Colors.black),
                     ),
                     const SizedBox(width: 4),

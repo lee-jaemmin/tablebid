@@ -457,7 +457,7 @@ class _TableManagementScreenState extends State<TableManagementScreen> {
               child: Builder(
                 builder: (tabContext) {
                   final ctrl = DefaultTabController.of(tabContext);
-                  final labels = ['전체', ...sections];
+                  final labels = ['배치도', ...sections];
                   return AnimatedBuilder(
                     animation: ctrl,
                     builder: (context, child) {

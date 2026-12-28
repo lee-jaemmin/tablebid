@@ -1,3 +1,4 @@
+import 'package:tablebid/methods/all_tab_preference.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/cupertino.dart';
@@ -32,11 +33,30 @@ class _SettingScreenState extends State<SettingScreen> {
   };
 
   late UserModel _currentUser;
+  bool? _showAllTab; // 불러오기 전 null
 
   @override
   void initState() {
     super.initState();
     _currentUser = widget.initialUser;
+    _loadAllTabPreference();
+  }
+
+  Future<void> _loadAllTabPreference() async {
+    final value = await AllTabPreference.isOn(_currentUser.id);
+    if (!mounted) return;
+    setState(() => _showAllTab = value);
+  }
+
+  Future<void> _setAllTabPreference(bool value) async {
+    final previous = _showAllTab;
+    setState(() => _showAllTab = value);
+    final saved = await AllTabPreference.set(_currentUser.id, value);
+    if (saved || !mounted) return;
+    setState(() => _showAllTab = previous);
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('설정 저장에 실패했습니다.')));
   }
 
   Future<void> _updateUsername(BuildContext context, String username) async {
@@ -472,6 +492,14 @@ class _SettingScreenState extends State<SettingScreen> {
             subtitle: Text(tableCardFieldText),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _showTableCardFieldsDialog(context, tableCardFields),
+          ),
+          Divider(height: 1, color: Colors.grey.shade100),
+          SwitchListTile(
+            secondary: const Icon(Icons.view_module, size: 18),
+            title: const Text('전체 탭 보기'),
+            subtitle: const Text('홈·예약·이동·히스토리 화면 맨 앞에 전체 탭을 보여줍니다.'),
+            value: _showAllTab ?? false,
+            onChanged: _showAllTab == null ? null : _setAllTabPreference,
           ),
           Divider(height: 1, color: Colors.grey.shade100),
           ListTile(
