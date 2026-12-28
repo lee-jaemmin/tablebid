@@ -27,6 +27,8 @@ class MoveTableGridView extends StatelessWidget {
     final orientation = MediaQuery.of(context).orientation;
     final now = DateTime.now();
     return GridView.builder(
+      // 테이블이 적어도 당겨서 새로고침이 되도록.
+      physics: const AlwaysScrollableScrollPhysics(),
       // 아래 막대가 없는 화면이라 홈 인디케이터 영역만큼 아래 여백을 더한다(맨 아랫줄 가림 방지).
       padding: EdgeInsets.fromLTRB(
         10,
