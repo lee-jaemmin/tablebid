@@ -17,6 +17,8 @@ class HistoryGridView extends StatelessWidget {
   final Map<String, List<TableHistoryModel>> historiesByTable;
   final DateTime startTime;
   final DateTime endTime;
+  // 재등록 성공 시 호출(서버가 해당 히스토리를 지우므로 다시 불러오게 한다).
+  final VoidCallback? onReregistered;
 
   HistoryGridView({
     super.key,
@@ -26,6 +28,7 @@ class HistoryGridView extends StatelessWidget {
     required this.historiesByTable,
     required this.startTime,
     required this.endTime,
+    this.onReregistered,
   });
 
   @override
@@ -206,15 +209,18 @@ class HistoryGridView extends StatelessWidget {
                             },
                           ),
                           trailing: OutlinedButton(
-                            onPressed: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => ReregisterScreen(
-                                  companyId: companyId,
-                                  historyData: history,
+                            onPressed: () async {
+                              final reregistered = await Navigator.push<bool>(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => ReregisterScreen(
+                                    companyId: companyId,
+                                    historyData: history,
+                                  ),
                                 ),
-                              ),
-                            ),
+                              );
+                              if (reregistered == true) onReregistered?.call();
+                            },
                             child: const Text('재등록'),
                           ),
                         ),

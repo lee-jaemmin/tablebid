@@ -89,7 +89,10 @@ class ReregisterTableGridView extends StatelessWidget {
                       if (context.mounted) {
                         Navigator.pop(context); // 프로그레스바 닫기
                         Navigator.pop(context); // 다이얼로그 닫기
-                        Navigator.pop(context); // ReregisterScreen 닫기
+                        Navigator.pop(
+                          context,
+                          true,
+                        ); // ReregisterScreen 닫기(성공 알림)
                         Navigator.pop(context); // HistoryBottomSheet 닫기
                       }
                     } catch (e) {
@@ -107,10 +110,7 @@ class ReregisterTableGridView extends StatelessWidget {
                       }
                     }
                   },
-                  child: const Text(
-                    '재등록',
-                    
-                  ),
+                  child: const Text('재등록'),
                 ),
               ),
             ],

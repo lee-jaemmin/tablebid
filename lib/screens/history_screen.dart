@@ -347,6 +347,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 historiesByTable: _historiesByTable,
                 startTime: _startTime,
                 endTime: _endTime,
+                onReregistered: _load,
               ),
             ...sections.map((section) {
               final sectionTables = tables
@@ -358,6 +359,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 historiesByTable: _historiesByTable,
                 startTime: _startTime,
                 endTime: _endTime,
+                onReregistered: _load,
               );
             }),
           ],
