@@ -18,6 +18,9 @@ class CompanyModel {
   // 입찰 마감 사용 여부. false면 bid_end_at을 무시한다(마감 없이 예약 가능, 자동 수락도 작동 안 함).
   // false여도 서버는 bid_end_at·auto_allow 값을 그대로 내려준다.
   final bool isBidEnd;
+  // 매직패스 사용 여부 / 수량(null = 미설정). 꺼도 수량은 서버에 그대로 남는다.
+  final bool magicPassOn;
+  final int? magicPassQuantity;
 
   CompanyModel({
     required this.id,
@@ -34,6 +37,8 @@ class CompanyModel {
     this.autoAllow = false,
     this.autoShift = false,
     this.isBidEnd = true,
+    this.magicPassOn = false,
+    this.magicPassQuantity,
   });
 
   static const List<int> defaultBidDays = [1, 2, 3, 4, 5, 6, 7];
@@ -60,6 +65,9 @@ class CompanyModel {
       autoShift: json['auto_shift'] == true,
       // 서버 배포 전(필드 없음)이나 null이면 기존 동작(마감 사용)으로 본다.
       isBidEnd: json['is_bid_end'] != false,
+      // 구버전 서버(필드 없음)나 null이면 꺼짐 / 미설정.
+      magicPassOn: json['magic_pass_on'] == true,
+      magicPassQuantity: (json['magic_pass_quantity'] as num?)?.toInt(),
     );
   }
 }

@@ -233,21 +233,25 @@ class CompanyApi {
   // 회사 설정 변경(PATCH /companies/{id}). owner/admin만 가능. 보낸 값만 바뀐다.
   // sections: 현재 섹션 전체를 원하는 순서로 (구성이 다르면 409 Sections Changed)
   // sortSectionsAlphabetically: 서버가 알파벳 순으로 정렬. sections와 같이 보내지 않는다.
+  // magicPassQuantity: null이면 보내지 않음(기존 값 유지), (value: null)이면 null을 보내 수량을 비운다.
   Future<CompanyModel> updateCompany(
     String companyId, {
     List<int>? bidDays,
     List<String>? sections,
     bool? sortSectionsAlphabetically,
     bool? isBidEnd, // 입찰 마감 사용 여부. owner/admin만 가능(그 외 403)
+    bool? magicPassOn,
+    ({int? value})? magicPassQuantity,
   }) async {
     final url = Uri.parse('${ApiClient.baseUrl}/companies/$companyId');
-    final body = {
-      if (isBidEnd != null) 'is_bid_end': isBidEnd,
-      if (bidDays != null) 'bid_days': bidDays,
-      if (sections != null) 'sections': sections,
-      if (sortSectionsAlphabetically != null)
-        'sort_sections_alphabetically': sortSectionsAlphabetically,
-    };
+    final body = companyUpdateBody(
+      bidDays: bidDays,
+      sections: sections,
+      sortSectionsAlphabetically: sortSectionsAlphabetically,
+      isBidEnd: isBidEnd,
+      magicPassOn: magicPassOn,
+      magicPassQuantity: magicPassQuantity,
+    );
     final response = await http.patch(
       url,
       body: jsonEncode(body),
@@ -292,4 +296,26 @@ class CompanyApi {
       'Failed to update auto settings: ${response.statusCode} ${response.body}',
     );
   }
+}
+
+/// PATCH /companies/{id} 본문. 값이 null인 필드는 보내지 않는다(서버에서 기존 값 유지).
+/// 예외: magicPassQuantity는 (value: null)이면 null을 그대로 보내 수량을 비운다.
+Map<String, dynamic> companyUpdateBody({
+  List<int>? bidDays,
+  List<String>? sections,
+  bool? sortSectionsAlphabetically,
+  bool? isBidEnd,
+  bool? magicPassOn,
+  ({int? value})? magicPassQuantity,
+}) {
+  return {
+    if (isBidEnd != null) 'is_bid_end': isBidEnd,
+    if (bidDays != null) 'bid_days': bidDays,
+    if (sections != null) 'sections': sections,
+    if (sortSectionsAlphabetically != null)
+      'sort_sections_alphabetically': sortSectionsAlphabetically,
+    if (magicPassOn != null) 'magic_pass_on': magicPassOn,
+    if (magicPassQuantity != null)
+      'magic_pass_quantity': magicPassQuantity.value,
+  };
 }

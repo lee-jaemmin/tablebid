@@ -3,12 +3,15 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart' as kakao;
+import 'package:tablebid/models/company_model.dart';
 import 'package:tablebid/models/user_model.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tablebid/route/route_names.dart';
 import 'package:tablebid/screens/staff_management_screen.dart';
 import 'package:tablebid/screens/tutorial_screen.dart';
+import 'package:tablebid/services/company_api.dart';
 import 'package:tablebid/services/user_api.dart';
 import 'package:tablebid/services/websocket_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -35,11 +38,212 @@ class _SettingScreenState extends State<SettingScreen> {
   late UserModel _currentUser;
   bool? _showAllTab; // 불러오기 전 null
 
+  // 회사 설정(매직패스). owner에게만 보인다.
+  bool get _isOwner => _currentUser.role == 'owner';
+  bool _companyLoaded = false;
+  bool _companyLoadFailed = false;
+  bool _magicPassOn = false;
+  int? _magicPassQuantity; // null = 미설정
+  bool _savingMagicPass = false;
+
   @override
   void initState() {
     super.initState();
     _currentUser = widget.initialUser;
     _loadAllTabPreference();
+    if (_isOwner) _loadCompany();
+  }
+
+  Future<void> _loadCompany() async {
+    final companyId = _currentUser.companyId;
+    if (companyId == null) {
+      // 회사 ID가 없으면 로딩에 멈추지 않도록 실패로 표시한다.
+      // (initState에서 불리므로 첫 프레임 뒤에 setState)
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _companyLoadFailed = true);
+      });
+      return;
+    }
+    // 다시 시도할 때만 실패 표시를 지운다. initState(첫 빌드 전)에서는 setState를 부르면 안 된다.
+    if (_companyLoadFailed) setState(() => _companyLoadFailed = false);
+    try {
+      final company = await CompanyApi().getCompany(companyId);
+      if (!mounted) return;
+      setState(() {
+        _applyMagicPass(company);
+        _companyLoaded = true;
+      });
+    } catch (e) {
+      print('회사 설정 불러오기 실패: $e');
+      if (!mounted) return;
+      setState(() => _companyLoadFailed = true);
+    }
+  }
+
+  void _applyMagicPass(CompanyModel company) {
+    _magicPassOn = company.magicPassOn;
+    _magicPassQuantity = company.magicPassQuantity;
+  }
+
+  // 매직패스 설정 저장. 바꿀 값만 보낸다(quantity를 주지 않으면 수량은 보내지 않아 그대로 유지).
+  // 저장 중에는 잠그고, 성공하면 응답 값으로, 실패하면 이전 값으로 되돌린다.
+  Future<void> _saveMagicPass({bool? on, ({int? value})? quantity}) async {
+    final companyId = _currentUser.companyId;
+    if (_savingMagicPass || companyId == null) return;
+    final previousOn = _magicPassOn;
+    final previousQuantity = _magicPassQuantity;
+    setState(() {
+      _savingMagicPass = true;
+      if (on != null) _magicPassOn = on;
+      if (quantity != null) _magicPassQuantity = quantity.value;
+    });
+    try {
+      final company = await CompanyApi().updateCompany(
+        companyId,
+        magicPassOn: on,
+        magicPassQuantity: quantity,
+      );
+      // 구버전 서버는 필드를 무시하고 200을 주므로, 응답 값으로 확인한다.
+      if ((on != null && company.magicPassOn != on) ||
+          (quantity != null && company.magicPassQuantity != quantity.value)) {
+        throw Exception('magic pass settings not applied');
+      }
+      if (!mounted) return;
+      setState(() {
+        _applyMagicPass(company);
+        _savingMagicPass = false;
+      });
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('매직패스 설정이 변경되었습니다.')));
+    } catch (e) {
+      print('매직패스 설정 저장 실패: $e');
+      if (!mounted) return;
+      setState(() {
+        _magicPassOn = previousOn;
+        _magicPassQuantity = previousQuantity;
+        _savingMagicPass = false;
+      });
+      final text = e.toString();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            text.contains('403')
+                ? '매장 관리자만 변경할 수 있습니다.'
+                : text.contains('422')
+                ? '수량은 0 이상의 정수로 입력해주세요.'
+                : '설정 변경 실패: $e',
+          ),
+        ),
+      );
+    }
+  }
+
+  void _showMagicPassQuantityDialog(BuildContext context) {
+    final controller = TextEditingController(
+      text: _magicPassQuantity?.toString() ?? '',
+    );
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('매직패스 수량'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          // 0 이상의 정수만. 비워서 저장하면 수량 미설정(null).
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          
+        ),
+        actions: [
+          Row(
+            children: [
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('취소'),
+                ),
+              ),
+              SizedBox(width: 12),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () {
+                    final text = controller.text.trim();
+                    final quantity = text.isEmpty ? null : int.tryParse(text);
+                    if (text.isNotEmpty && quantity == null) return;
+                    Navigator.pop(dialogContext);
+                    if (quantity == _magicPassQuantity) return;
+                    _saveMagicPass(quantity: (value: quantity));
+                  },
+                  child: const Text('저장'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionHeader(String title) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: Colors.grey.shade600,
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _companySettingTiles(BuildContext context) {
+    if (_companyLoadFailed) {
+      return [
+        ListTile(
+          leading: const Icon(Icons.error_outline, size: 18),
+          title: const Text('회사 설정을 불러오지 못했습니다.'),
+          subtitle: const Text('눌러서 다시 시도'),
+          onTap: _loadCompany,
+        ),
+      ];
+    }
+    if (!_companyLoaded) {
+      return [const ListTile(title: CupertinoActivityIndicator())];
+    }
+    final quantityText = _magicPassQuantity == null
+        ? '미설정'
+        : '$_magicPassQuantity개';
+    return [
+      SwitchListTile(
+        secondary: const Icon(Icons.auto_awesome, size: 18),
+        title: const Text('매직패스 사용'),
+        value: _magicPassOn,
+        onChanged: _savingMagicPass
+            ? null
+            : (value) => _saveMagicPass(on: value),
+      ),
+      Divider(height: 1, color: Colors.grey.shade100),
+      ListTile(
+        leading: const Icon(Icons.confirmation_number_outlined, size: 18),
+        title: const Text('매직패스 수량 입력하기'),
+        // 사용·차감 기능이 아직 없어 남은 수량 = 설정한 수량.
+        subtitle: Text(
+          _magicPassQuantity == null
+              ? '수량이 설정되지 않았습니다.'
+              : '오늘 남은 수량 $_magicPassQuantity개',
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [Text(quantityText), const Icon(Icons.chevron_right)],
+        ),
+        enabled: !_savingMagicPass,
+        onTap: () => _showMagicPassQuantityDialog(context),
+      ),
+    ];
   }
 
   Future<void> _loadAllTabPreference() async {
@@ -478,6 +682,7 @@ class _SettingScreenState extends State<SettingScreen> {
       appBar: AppBar(title: const Text('설정'), elevation: 0.5),
       body: ListView(
         children: [
+          _sectionHeader('개인별 설정'),
           ListTile(
             leading: const Icon(Icons.person, size: 18),
             title: Text(_currentUser.userName),
@@ -522,6 +727,11 @@ class _SettingScreenState extends State<SettingScreen> {
             subtitle: const Text('토큰 다시 발급 받기'),
             onTap: () => _reAssignToken(context, _currentUser),
           ),
+          if (_isOwner) ...[
+            _sectionHeader('회사 설정'),
+            ..._companySettingTiles(context),
+          ],
+          const SizedBox(height: 20),
           Divider(height: 1, color: Colors.grey.shade100),
           ListTile(
             leading: const Icon(Icons.logout, size: 18),

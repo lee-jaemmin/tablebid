@@ -313,7 +313,7 @@ class _ReservationScreenState extends State<ReservationScreen> {
                                 _autoSettingTile(
                                   title: '자동 노쇼 처리',
                                   description:
-                                      '예약이 확정된 손님이 10분이 지나도 입장하지 않으면 자동으로 노쇼 처리하고 같은 테이블의 다음 최고 입찰을 확정합니다.',
+                                      '예약이 확정된 손님이 10분이 지나도 입장하지 않으면 자동으로 노쇼 처리하고 같은 테이블의 다음 최고 입찰을 확정합니다.\n예약금이 없는 매장에 추천합니다.',
                                   value: _autoShift,
                                   saving: savingAutoSetting,
                                   onChanged: (value) => saveToggle(
@@ -347,7 +347,7 @@ class _ReservationScreenState extends State<ReservationScreen> {
                               if (autoSettingError != null ||
                                   (_isBidEnd && _isManager && showWeekdays))
                                 Text(
-                                  autoSettingError ?? '자동 처리 결과는 새로고침하면 반영됩니다.',
+                                  autoSettingError ?? '',
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: autoSettingError == null
