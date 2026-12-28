@@ -80,6 +80,25 @@ class _MoveScreenState extends State<MoveScreen> {
     }
   }
 
+  // 당겨서 새로고침. 실패해도 지금 보이는 테이블은 그대로 둔다.
+  Future<void> _refresh() async {
+    try {
+      final loaded = await loadTablesWithSectionOrder(widget.companyId);
+      if (!mounted) return;
+      setState(() {
+        _tablesById
+          ..clear()
+          ..addEntries(loaded.tables.map((t) => MapEntry(t.id, t)));
+        _sectionOrder = loaded.sectionOrder;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('새로고침 실패: $e')));
+    }
+  }
+
   @override
   void dispose() {
     _webSocketSubscription?.cancel();
@@ -149,24 +168,30 @@ class _MoveScreenState extends State<MoveScreen> {
         body: TabBarView(
           children: [
             if (_showAllTab)
-              MoveTableGridView(
-                companyId: widget.companyId,
-                fromTable: fromTable,
-                userId: widget.userId,
-                tables: tables
-                    .where((table) => sections.contains(table.section))
-                    .toList(),
-                sectionOrder: sections,
+              RefreshIndicator(
+                onRefresh: _refresh,
+                child: MoveTableGridView(
+                  companyId: widget.companyId,
+                  fromTable: fromTable,
+                  userId: widget.userId,
+                  tables: tables
+                      .where((table) => sections.contains(table.section))
+                      .toList(),
+                  sectionOrder: sections,
+                ),
               ),
             ...sections.map((section) {
               final sectionTables = tables
                   .where((table) => table.section == section)
                   .toList();
-              return MoveTableGridView(
-                companyId: widget.companyId,
-                fromTable: fromTable,
-                userId: widget.userId,
-                tables: sectionTables,
+              return RefreshIndicator(
+                onRefresh: _refresh,
+                child: MoveTableGridView(
+                  companyId: widget.companyId,
+                  fromTable: fromTable,
+                  userId: widget.userId,
+                  tables: sectionTables,
+                ),
               );
             }),
           ],
